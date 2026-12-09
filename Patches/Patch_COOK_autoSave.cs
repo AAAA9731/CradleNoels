@@ -11,7 +11,7 @@ internal static class Patch_COOK_autoSave
     [HarmonyPrefix]
     private static bool Prefix(ref UILogRow __result)
     {
-        if (!MatchFlow.Active) return true;
+        if (!MatchFlow.InMatchWorld) return true;
         __result = null;
         return false;
     }

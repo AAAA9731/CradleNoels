@@ -9,5 +9,5 @@ namespace CradleNoels.Patches;
 internal static class Patch_COOK_createNewSave
 {
     [HarmonyPrefix]
-    private static bool Prefix() => !MatchFlow.Active;
+    private static bool Prefix() => !MatchFlow.InMatchWorld;
 }

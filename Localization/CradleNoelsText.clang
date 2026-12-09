@@ -1004,4 +1004,40 @@ Enjoy multi-"KAWAISOU"!]]></Value>
     <Value Lang="ko-kr"><![CDATA[코스트]]></Value>
     <Value Lang="th"><![CDATA[ค่าใช้]]></Value>
   </Entry>
+  <Entry Key="cradlenoels_match_player_left">
+    <Neutral><![CDATA[{0} left the match.]]></Neutral>
+    <Value Lang="_"><![CDATA[{0} が退出しました。]]></Value>
+    <Value Lang="en"><![CDATA[{0} left the match.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[{0} 离开了对局。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[{0} 離開了對局。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[{0}님이 대전에서 나갔습니다.]]></Value>
+    <Value Lang="th"><![CDATA[{0} ออกจากการแข่งขันแล้ว]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_match_no_opponents">
+    <Neutral><![CDATA[No opponents are left. The match is over.]]></Neutral>
+    <Value Lang="_"><![CDATA[対戦相手がいなくなりました。対戦は終了です。]]></Value>
+    <Value Lang="en"><![CDATA[No opponents are left. The match is over.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[对手都已离开，对局结束。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[對手都已離開，對局結束。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[상대가 모두 나갔습니다. 대전이 끝났습니다.]]></Value>
+    <Value Lang="th"><![CDATA[ไม่เหลือคู่ต่อสู้แล้ว การแข่งขันสิ้นสุด]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_match_host_closed">
+    <Neutral><![CDATA[The host closed the room. The match is over.]]></Neutral>
+    <Value Lang="_"><![CDATA[ホストがルームを閉じました。対戦は終了です。]]></Value>
+    <Value Lang="en"><![CDATA[The host closed the room. The match is over.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[房主关闭了房间，对局结束。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[房主關閉了房間，對局結束。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[호스트가 방을 닫았습니다. 대전이 끝났습니다.]]></Value>
+    <Value Lang="th"><![CDATA[โฮสต์ปิดห้องแล้ว การแข่งขันสิ้นสุด]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_match_connection_lost">
+    <Neutral><![CDATA[The connection to the host was lost. The match is over.]]></Neutral>
+    <Value Lang="_"><![CDATA[ホストとの接続が切れました。対戦は終了です。]]></Value>
+    <Value Lang="en"><![CDATA[The connection to the host was lost. The match is over.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[与房主的连接已断开，对局结束。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[與房主的連線已中斷，對局結束。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[호스트와의 연결이 끊어졌습니다. 대전이 끝났습니다.]]></Value>
+    <Value Lang="th"><![CDATA[การเชื่อมต่อกับโฮสต์ขาดหาย การแข่งขันสิ้นสุด]]></Value>
+  </Entry>
 </CradleLoader.Lang>

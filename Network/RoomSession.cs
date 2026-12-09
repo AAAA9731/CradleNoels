@@ -58,6 +58,8 @@ internal sealed class RoomSession : IDisposable
     internal event Action<int, Shadow.NoelSnapshot> PoseReceived;
     /// <summary>The host started the countdown (countdown seconds, round seconds). Raised on clients only.</summary>
     internal event Action<int, int> BeginReceived;
+    /// <summary>The local player was hit by another player (attacker id, health damage, magic damage). The victim's own machine applies it.</summary>
+    internal event Action<int, int, int> HitReceived;
 
     internal static RoomSession OpenHost(HostRoomSettings settings, RoomWireCatalog catalog = null, string presetPath = null)
     {
@@ -319,6 +321,13 @@ internal sealed class RoomSession : IDisposable
                     RoomWire.CheckEnd(data);
                     loaded.Add(sender.Id);
                     break;
+                case RoomMessage.Hit:
+                    int target = data.GetUShort();
+                    short hp = data.GetShort(), mp = data.GetShort();
+                    RoomWire.CheckEnd(data);
+                    if (target == Room.LocalPlayer.Id) HitReceived?.Invoke(sender.Id, hp, mp);
+                    else ForwardHit(target, sender.Id, hp, mp);
+                    break;
                 default: throw new InvalidDataException();
             }
             return;
@@ -335,6 +344,12 @@ internal sealed class RoomSession : IDisposable
                 int seconds = data.GetUShort();
                 RoomWire.CheckEnd(data);
                 BeginReceived?.Invoke(countdown, seconds);
+                break;
+            case RoomMessage.Hit:
+                int attacker = data.GetUShort();
+                short hitHp = data.GetShort(), hitMp = data.GetShort();
+                RoomWire.CheckEnd(data);
+                HitReceived?.Invoke(attacker, hitHp, hitMp);
                 break;
             default: throw new InvalidDataException();
         }
@@ -357,6 +372,34 @@ internal sealed class RoomSession : IDisposable
         if (host != null) foreach (var peer in members.Keys) peer.Send(poseWriter, DeliveryMethod.Sequenced);
         else server.Send(poseWriter, DeliveryMethod.Sequenced);
     }
+
+    /// <summary>Tells a player that the local player hit them. Reliable; the host passes a client's hit on to its target.</summary>
+    internal void SendHit(int target, int hp, int mp)
+    {
+        if (disposed || Room == null || !Room.Started || End != RoomEnd.None) return;
+        if (host != null) { ForwardHit(target, Room.LocalPlayer.Id, hp, mp); return; }
+        if (server == null) return;
+        writer.Reset();
+        writer.Put((byte)RoomMessage.Hit);
+        writer.Put((ushort)target);
+        writer.Put(ClampDamage(hp));
+        writer.Put(ClampDamage(mp));
+        server.Send(writer, DeliveryMethod.ReliableOrdered);
+    }
+
+    private void ForwardHit(int target, int from, int hp, int mp)
+    {
+        var peer = members.FirstOrDefault(pair => pair.Value.Id == target).Key;
+        if (peer == null) return;
+        writer.Reset();
+        writer.Put((byte)RoomMessage.Hit);
+        writer.Put((ushort)from);
+        writer.Put(ClampDamage(hp));
+        writer.Put(ClampDamage(mp));
+        peer.Send(writer, DeliveryMethod.ReliableOrdered);
+    }
+
+    private static short ClampDamage(int value) => (short)Math.Max(0, Math.Min(9999, value));
 
     /// <summary>The local world is ready: the battle map is loaded and the player stands at the spawn.</summary>
     internal void MarkLoaded()

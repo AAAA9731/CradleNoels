@@ -78,7 +78,16 @@ namespace CradleNoels.Shadow
         public static string FactionTag(int faction) =>
             ShowFactions && faction >= 1 && faction <= 26 ? "[" + (char)('A' + faction - 1) + "] " : "";
         /// <summary>The player's own Noel: the map's key player. Puppets never become it (see <c>Patch_Map2d_assignCenterPlayer</c>).</summary>
-        public static PRNoel LocalPlayer => CradleLoader.CLAPI.Game.World.CurrentPlayer as PRNoel;
+        public static PRNoel LocalPlayer
+        {
+            get
+            {
+                // The game's own player object first: the map's key player can be another mover while a puppet stands in the map.
+                var noel = (M2DBase.Instance as NelM2DBase)?.getPrNoel();
+                if (noel != null && !noel.destructed && noel.Mp != null) return noel;
+                return CradleLoader.CLAPI.Game.World.CurrentPlayer as PRNoel;
+            }
+        }
         public static ShadowNoelProfile LocalProfile { get; set; } = new();
         /// <summary>Whether two factions fight each other; the room decides.</summary>
         public static Func<int, int, bool> AreOpponents { get; set; } = (_, _) => false;
@@ -132,9 +141,6 @@ namespace CradleNoels.Shadow
 
         internal static void Install()
         {
-            var host = new GameObject("CradleNoelsShadowNoels");
-            UnityEngine.Object.DontDestroyOnLoad(host);
-            host.AddComponent<ShadowNoelDriver>();
             // Back at the title screen the match is over: puppets, nameplates and the local nickname go with it.
             CradleLoader.CLAPI.Game.Callbacks.WorldEnded += (_, _) => Clear();
         }
@@ -222,6 +228,7 @@ namespace CradleNoels.Shadow
             instance.Noel = noel;
             instance.Placed = false;
             instance.TriedCane = null;
+            Plugin.Logger.LogInfo($"Shadow Noel {instance.ID} appeared in {map.key} at {snapshot.X:0.0},{snapshot.Y:0.0}");
         }
 
         private static void Despawn(ShadowNoelInstance instance)
@@ -422,17 +429,12 @@ namespace CradleNoels.Shadow
                 throw new ArgumentException("Pass a skin index from 0 to " + (NoelSkins.Count - 1) + ", or off.");
             }
             if (LocalPlayer == null || LocalPlayer.destructed) throw new InvalidOperationException("There is no player yet; start a game first.");
+            Battle.MatchDriver.Ensure();
             Active = true;
             LocalProfile = new ShadowNoelProfile { Nickname = "You", BackgroundRgb = 0x3C78C8 };
             Add(MirrorId, new ShadowNoelProfile { Nickname = "Shadow", Skin = skin, BackgroundRgb = 0xC83C3C });
             mirrorOffset = 2.5f;
             return "shadow Noel on, skin " + NoelSkins.Keys[skin];
         }
-    }
-
-    /// <summary>Runs <see cref="ShadowNoels.Tick"/> every frame.</summary>
-    internal sealed class ShadowNoelDriver : MonoBehaviour
-    {
-        private void Update() => ShadowNoels.Tick();
     }
 }

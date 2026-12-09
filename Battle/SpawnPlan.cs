@@ -15,7 +15,8 @@ internal static class SpawnPlan
     private const float MemberSpacing = 1.6f;
     private const float EdgeInset = 1.5f;
 
-    internal static Vector2 For(RoomBattlefield field, RoomMatchSettings settings, IReadOnlyList<RoomPlayer> players, int playerId, Map2d map)
+    /// <summary>The place to stand for a player, or null when the battlefield has no floor to stand on near the planned spot.</summary>
+    internal static Vector2? For(RoomBattlefield field, RoomMatchSettings settings, IReadOnlyList<RoomPlayer> players, int playerId, Map2d map)
     {
         int TeamOf(RoomPlayer p) => settings.UsesFactions ? p.Faction : p.Id;
         var me = players.First(p => p.Id == playerId);
@@ -26,11 +27,29 @@ internal static class SpawnPlan
 
         var b = field.Bounds;
         float along = teams.Count > 1 ? 0.12f + 0.76f * team / (teams.Count - 1) : 0.5f;
-        float x = b.x + b.width * along + (slot - (mates.Count - 1) / 2f) * MemberSpacing;
-        x = Mathf.Clamp(x, b.xMin + EdgeInset, b.xMax - EdgeInset);
-        // The first floor below the top of the battlefield; a negative seek reports -1000 when there is none.
-        float floor = map.getFootableY(x, (int)b.y, -Math.Max(1, (int)b.height));
-        float y = floor > -999f ? floor - 1.2f : b.y + b.height * 0.5f;
-        return new Vector2(x, y);
+        float planned = b.x + b.width * along + (slot - (mates.Count - 1) / 2f) * MemberSpacing;
+        float min = b.xMin + EdgeInset, max = b.xMax - EdgeInset;
+        // The planned column may be a pit or a wall; the nearest column with a floor is used instead.
+        for (int step = 0; step <= (int)b.width; step++)
+        {
+            foreach (int sign in step == 0 ? new[] { 0 } : new[] { 1, -1 })
+            {
+                float x = Mathf.Clamp(planned + sign * step, min, max);
+                int floor = FloorRow(map, (int)x, b);
+                if (floor >= 0) return new Vector2(x, floor - 1.2f);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The first row inside the battlefield, from the top, that is solid ground with two open rows above it; -1 when there is none.</summary>
+    private static int FloorRow(Map2d map, int column, Rect bounds)
+    {
+        for (int row = (int)Math.Ceiling(bounds.yMin) + 2; row < (int)bounds.yMax; row++)
+        {
+            if (CCON.canFootOn(map.getConfig(column, row)) && !CCON.canFootOn(map.getConfig(column, row - 1)) && !CCON.canFootOn(map.getConfig(column, row - 2)))
+                return row;
+        }
+        return -1;
     }
 }

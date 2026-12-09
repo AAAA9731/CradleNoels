@@ -95,7 +95,7 @@ internal sealed class RoomViewModel : CuiViewModel
     public bool ViewSpawns => ReadOnly && Settings.UsesEnemies;
     public bool EditRounds => CanManage && Settings.UsesRoundInput;
     public bool DisplayRounds => !EditRounds;
-    internal bool AllReady => Settings.RoundCount > 0 && Players.All(p => p.IsHost || p.Ready);
+    internal bool AllReady => Players.Count >= 2 && Settings.RoundCount > 0 && Players.All(p => p.IsHost || p.Ready);
     internal HostRoomSettings HostSettings { get; }
     public RoomPlayer LocalPlayer { get; }
     public ObservableCollection<RoomPlayer> Players { get; } = [];

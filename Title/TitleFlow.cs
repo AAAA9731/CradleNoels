@@ -326,6 +326,7 @@ namespace CradleNoels.Title
 
         internal static void AfterTitleFrame(SceneTitleTemp title)
         {
+            MatchFlow.ShowTitleNotice();
             // Poll both game instances even while a room overlay is open.
             session?.Poll();
             if (session?.Room != null && session.Room.Started && title.state != SceneTitleTemp.STATE.START_GAME)

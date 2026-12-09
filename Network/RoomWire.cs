@@ -7,8 +7,8 @@ using LiteNetLib.Utils;
 
 namespace CradleNoels.Network;
 
-// Pose, Loaded and Begin are the in-match messages: Pose is a sequenced (unreliable) state stream, the others are reliable.
-internal enum RoomMessage : byte { Welcome, Roster, Settings, Profile, Ready, NextFaction, Start, Pose, Loaded, Begin }
+// Pose, Loaded, Begin and Hit are the in-match messages: Pose is a sequenced (unreliable) state stream, the others are reliable.
+internal enum RoomMessage : byte { Welcome, Roster, Settings, Profile, Ready, NextFaction, Start, Pose, Loaded, Begin, Hit }
 internal enum RoomEnd : byte { None, Lost, Kicked, Password, Ping, Started, Version, Closed }
 
 internal sealed class RoomWireCatalog
@@ -38,7 +38,7 @@ internal sealed class RoomWireCatalog
 
 internal static class RoomWire
 {
-    internal const string Protocol = "CradleNoels/lobby/5";
+    internal const string Protocol = "CradleNoels/lobby/6";
 
     internal static void WriteSettings(NetDataWriter w, RoomMatchSettings s)
     {
