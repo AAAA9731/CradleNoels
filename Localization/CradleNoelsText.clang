@@ -1,0 +1,1007 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<CradleLoader.Lang Version="2">
+  <Languages>
+    <Language Code="_" Name="Japanese" Enabled="true" />
+    <Language Code="en" Name="English" Enabled="true" />
+    <Language Code="zh-cn" Name="Chinese (Simplified)" Enabled="true" />
+    <Language Code="zh-tc" Name="Chinese (Traditional)" Enabled="true" />
+    <Language Code="ko-kr" Name="Korean" Enabled="true" />
+    <Language Code="th" Name="Thai" Enabled="true" />
+  </Languages>
+  <Entry Key="cradlenoels_btn_multiplayer">
+    <Neutral><![CDATA[Multiplayer]]></Neutral>
+    <Value Lang="_"><![CDATA[複数プレーヤー遊戯]]></Value>
+    <Value Lang="en"><![CDATA[Multiplayer]]></Value>
+    <Value Lang="zh-cn"><![CDATA[多人游戏]]></Value>
+    <Value Lang="zh-tc"><![CDATA[多人遊戲]]></Value>
+    <Value Lang="ko-kr"><![CDATA[멀티플레이]]></Value>
+    <Value Lang="th"><![CDATA[ผู้เล่นหลายคน]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_title_mode_top">
+    <Neutral><![CDATA[
+<key la/><key ra/>Switch <key submit/>Submit <key cancel/>Cancel
+
+Select the multiplayer mode]]></Neutral>
+    <Value Lang="_"><![CDATA[
+<key la/><key ra/>切り替える　<key submit/>決定　<key cancel/>キャンセル
+
+複数プレーヤーモードを選択します。]]></Value>
+    <Value Lang="en"><![CDATA[
+<key la/><key ra/>Switch <key submit/>Submit <key cancel/>Cancel
+
+Select the multiplayer mode]]></Value>
+    <Value Lang="zh-cn"><![CDATA[
+<key la/><key ra/>选择 <key submit/>确定 <key cancel/>退回主菜单
+
+选择多人模式]]></Value>
+    <Value Lang="zh-tc"><![CDATA[
+<key la/><key ra/>選擇 <key submit/>確定 <key cancel/>退回主菜單
+
+選擇多人模式]]></Value>
+    <Value Lang="ko-kr"><![CDATA[
+<key la/><key ra/>Switch <key submit/>Submit <key cancel/>Cancel
+
+Select the multiplayer mode]]></Value>
+    <Value Lang="th"><![CDATA[
+<key la/><key ra/>Switch <key submit/>Submit <key cancel/>Cancel
+
+Select the multiplayer mode]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_title_mode_host">
+    <Neutral><![CDATA[Host]]></Neutral>
+    <Value Lang="_"><![CDATA[主人として]]></Value>
+    <Value Lang="en"><![CDATA[Host]]></Value>
+    <Value Lang="zh-cn"><![CDATA[主机]]></Value>
+    <Value Lang="zh-tc"><![CDATA[主機]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Host]]></Value>
+    <Value Lang="th"><![CDATA[Host]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_title_mode_client">
+    <Neutral><![CDATA[Client]]></Neutral>
+    <Value Lang="_"><![CDATA[客人として]]></Value>
+    <Value Lang="en"><![CDATA[Client]]></Value>
+    <Value Lang="zh-cn"><![CDATA[客户端]]></Value>
+    <Value Lang="zh-tc"><![CDATA[客戶端]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Client]]></Value>
+    <Value Lang="th"><![CDATA[Client]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_title_mode_desc_host">
+    <Neutral><![CDATA[
+Start a host and let other player connect.]]></Neutral>
+    <Value Lang="_"><![CDATA[
+ホストを始めに、他のプレーヤーを招待します。]]></Value>
+    <Value Lang="en"><![CDATA[
+Start a host and let other player connect.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[
+作为主机启动，让其他玩家连接]]></Value>
+    <Value Lang="zh-tc"><![CDATA[
+作爲主機啓動，讓其他玩家連接]]></Value>
+    <Value Lang="ko-kr"><![CDATA[
+Start a host and let other player connect.]]></Value>
+    <Value Lang="th"><![CDATA[
+Start a host and let other player connect.]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_title_mode_desc_client">
+    <Neutral><![CDATA[
+Connect to existed host.
+
+Enjoy multi-"KAWAISOU"!]]></Neutral>
+    <Value Lang="_"><![CDATA[
+存在するホストを連絡します。
+
+ダブルかわいそうをエンジョイして！]]></Value>
+    <Value Lang="en"><![CDATA[
+Connect to existed host.
+
+Enjoy multi-"KAWAISOU"!]]></Value>
+    <Value Lang="zh-cn"><![CDATA[
+连接到一个已有的主机
+
+享受多重「可怜即可爱」吧！]]></Value>
+    <Value Lang="zh-tc"><![CDATA[
+連接到一個已有的主機
+
+享受多重「可憐即可愛」吧！]]></Value>
+    <Value Lang="ko-kr"><![CDATA[
+Connect to existed host.
+
+Enjoy multi-"KAWAISOU"!]]></Value>
+    <Value Lang="th"><![CDATA[
+Connect to existed host.
+
+Enjoy multi-"KAWAISOU"!]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_host_title">
+    <Neutral><![CDATA[Host settings]]></Neutral>
+    <Value Lang="_"><![CDATA[ホスト設定]]></Value>
+    <Value Lang="en"><![CDATA[Host settings]]></Value>
+    <Value Lang="zh-cn"><![CDATA[开房设置]]></Value>
+    <Value Lang="zh-tc"><![CDATA[開房設定]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방 설정]]></Value>
+    <Value Lang="th"><![CDATA[ตั้งค่าห้อง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_host_port">
+    <Neutral><![CDATA[Port]]></Neutral>
+    <Value Lang="_"><![CDATA[ポート]]></Value>
+    <Value Lang="en"><![CDATA[Port]]></Value>
+    <Value Lang="zh-cn"><![CDATA[端口]]></Value>
+    <Value Lang="zh-tc"><![CDATA[連接埠]]></Value>
+    <Value Lang="ko-kr"><![CDATA[포트]]></Value>
+    <Value Lang="th"><![CDATA[พอร์ต]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_host_password">
+    <Neutral><![CDATA[Room password (optional)]]></Neutral>
+    <Value Lang="_"><![CDATA[ルームパスワード（任意）]]></Value>
+    <Value Lang="en"><![CDATA[Room password (optional)]]></Value>
+    <Value Lang="zh-cn"><![CDATA[房间密码（选填）]]></Value>
+    <Value Lang="zh-tc"><![CDATA[房間密碼（選填）]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방 비밀번호 (선택)]]></Value>
+    <Value Lang="th"><![CDATA[รหัสผ่านห้อง (ไม่บังคับ)]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_host_kick_ping_threshold">
+    <Neutral><![CDATA[Kick ping threshold]]></Neutral>
+    <Value Lang="_"><![CDATA[キックする Ping のしきい値]]></Value>
+    <Value Lang="en"><![CDATA[Kick ping threshold]]></Value>
+    <Value Lang="zh-cn"><![CDATA[延迟踢出阈值]]></Value>
+    <Value Lang="zh-tc"><![CDATA[延遲踢出門檻]]></Value>
+    <Value Lang="ko-kr"><![CDATA[추방 지연 시간 기준]]></Value>
+    <Value Lang="th"><![CDATA[เกณฑ์ปิงสำหรับเตะออก]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_host_create">
+    <Neutral><![CDATA[Create room]]></Neutral>
+    <Value Lang="_"><![CDATA[ルームを作成]]></Value>
+    <Value Lang="en"><![CDATA[Create room]]></Value>
+    <Value Lang="zh-cn"><![CDATA[创建房间]]></Value>
+    <Value Lang="zh-tc"><![CDATA[建立房間]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방 만들기]]></Value>
+    <Value Lang="th"><![CDATA[สร้างห้อง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_host_status_port_busy">
+    <Neutral><![CDATA[Port &1 is already in use.]]></Neutral>
+    <Value Lang="_"><![CDATA[ポート &1 は使用中です。]]></Value>
+    <Value Lang="en"><![CDATA[Port &1 is already in use.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[端口 &1 已被占用。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[連接埠 &1 已被佔用。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[포트 &1은(는) 이미 사용 중입니다.]]></Value>
+    <Value Lang="th"><![CDATA[พอร์ต &1 ถูกใช้งานอยู่แล้ว]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_title">
+    <Neutral><![CDATA[Room]]></Neutral>
+    <Value Lang="_"><![CDATA[ルーム]]></Value>
+    <Value Lang="en"><![CDATA[Room]]></Value>
+    <Value Lang="zh-cn"><![CDATA[房间]]></Value>
+    <Value Lang="zh-tc"><![CDATA[房間]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방]]></Value>
+    <Value Lang="th"><![CDATA[ห้อง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_players">
+    <Neutral><![CDATA[Players]]></Neutral>
+    <Value Lang="_"><![CDATA[プレイヤー]]></Value>
+    <Value Lang="en"><![CDATA[Players]]></Value>
+    <Value Lang="zh-cn"><![CDATA[玩家]]></Value>
+    <Value Lang="zh-tc"><![CDATA[玩家]]></Value>
+    <Value Lang="ko-kr"><![CDATA[플레이어]]></Value>
+    <Value Lang="th"><![CDATA[ผู้เล่น]]></Value>
+  </Entry>
+
+  <Entry Key="cradlenoels_character_settings">
+    <Neutral><![CDATA[Character settings]]></Neutral>
+    <Value Lang="_"><![CDATA[キャラクター設定]]></Value>
+    <Value Lang="en"><![CDATA[Character settings]]></Value>
+    <Value Lang="zh-cn"><![CDATA[角色设定]]></Value>
+    <Value Lang="zh-tc"><![CDATA[角色設定]]></Value>
+    <Value Lang="ko-kr"><![CDATA[캐릭터 설정]]></Value>
+    <Value Lang="th"><![CDATA[ตั้งค่าตัวละคร]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_nickname_background">
+    <Neutral><![CDATA[Nickname background]]></Neutral>
+    <Value Lang="_"><![CDATA[ニックネームの背景]]></Value>
+    <Value Lang="en"><![CDATA[Nickname background]]></Value>
+    <Value Lang="zh-cn"><![CDATA[昵称背景]]></Value>
+    <Value Lang="zh-tc"><![CDATA[暱稱背景]]></Value>
+    <Value Lang="ko-kr"><![CDATA[닉네임 배경]]></Value>
+    <Value Lang="th"><![CDATA[พื้นหลังชื่อเล่น]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_main_mode">
+    <Neutral><![CDATA[Game mode]]></Neutral>
+    <Value Lang="_"><![CDATA[ゲームモード]]></Value>
+    <Value Lang="en"><![CDATA[Game mode]]></Value>
+    <Value Lang="zh-cn"><![CDATA[主模式]]></Value>
+    <Value Lang="zh-tc"><![CDATA[主模式]]></Value>
+    <Value Lang="ko-kr"><![CDATA[게임 모드]]></Value>
+    <Value Lang="th"><![CDATA[โหมดเกม]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_faction">
+    <Neutral><![CDATA[Team]]></Neutral>
+    <Value Lang="_"><![CDATA[チーム]]></Value>
+    <Value Lang="en"><![CDATA[Team]]></Value>
+    <Value Lang="zh-cn"><![CDATA[阵营]]></Value>
+    <Value Lang="zh-tc"><![CDATA[陣營]]></Value>
+    <Value Lang="ko-kr"><![CDATA[진영]]></Value>
+    <Value Lang="th"><![CDATA[ทีม]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_faction_count">
+    <Neutral><![CDATA[Teams]]></Neutral>
+    <Value Lang="_"><![CDATA[チーム数]]></Value>
+    <Value Lang="en"><![CDATA[Teams]]></Value>
+    <Value Lang="zh-cn"><![CDATA[阵营数量]]></Value>
+    <Value Lang="zh-tc"><![CDATA[陣營數量]]></Value>
+    <Value Lang="ko-kr"><![CDATA[진영 수]]></Value>
+    <Value Lang="th"><![CDATA[จำนวนทีม]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_faction_choice">
+    <Neutral><![CDATA[Player choice]]></Neutral>
+    <Value Lang="_"><![CDATA[各自で選択]]></Value>
+    <Value Lang="en"><![CDATA[Player choice]]></Value>
+    <Value Lang="zh-cn"><![CDATA[玩家自选]]></Value>
+    <Value Lang="zh-tc"><![CDATA[玩家自選]]></Value>
+    <Value Lang="ko-kr"><![CDATA[직접 선택]]></Value>
+    <Value Lang="th"><![CDATA[ผู้เล่นเลือกเอง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_faction_random">
+    <Neutral><![CDATA[Random teams]]></Neutral>
+    <Value Lang="_"><![CDATA[ランダム均等分け]]></Value>
+    <Value Lang="en"><![CDATA[Random teams]]></Value>
+    <Value Lang="zh-cn"><![CDATA[随机均分]]></Value>
+    <Value Lang="zh-tc"><![CDATA[隨機均分]]></Value>
+    <Value Lang="ko-kr"><![CDATA[무작위 균등 배정]]></Value>
+    <Value Lang="th"><![CDATA[สุ่มแบ่งเท่า ๆ กัน]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_nickname">
+    <Neutral><![CDATA[Nickname]]></Neutral>
+    <Value Lang="_"><![CDATA[ニックネーム]]></Value>
+    <Value Lang="en"><![CDATA[Nickname]]></Value>
+    <Value Lang="zh-cn"><![CDATA[昵称]]></Value>
+    <Value Lang="zh-tc"><![CDATA[暱稱]]></Value>
+    <Value Lang="ko-kr"><![CDATA[닉네임]]></Value>
+    <Value Lang="th"><![CDATA[ชื่อเล่น]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_close">
+    <Neutral><![CDATA[Close room]]></Neutral>
+    <Value Lang="_"><![CDATA[ルームを閉じる]]></Value>
+    <Value Lang="en"><![CDATA[Close room]]></Value>
+    <Value Lang="zh-cn"><![CDATA[关闭房间]]></Value>
+    <Value Lang="zh-tc"><![CDATA[關閉房間]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방 닫기]]></Value>
+    <Value Lang="th"><![CDATA[ปิดห้อง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_leave">
+    <Neutral><![CDATA[Leave room]]></Neutral>
+    <Value Lang="_"><![CDATA[ルームを退出]]></Value>
+    <Value Lang="en"><![CDATA[Leave room]]></Value>
+    <Value Lang="zh-cn"><![CDATA[离开房间]]></Value>
+    <Value Lang="zh-tc"><![CDATA[離開房間]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방 나가기]]></Value>
+    <Value Lang="th"><![CDATA[ออกจากห้อง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_edit">
+    <Neutral><![CDATA[Edit]]></Neutral>
+    <Value Lang="_"><![CDATA[編集]]></Value>
+    <Value Lang="en"><![CDATA[Edit]]></Value>
+    <Value Lang="zh-cn"><![CDATA[编辑]]></Value>
+    <Value Lang="zh-tc"><![CDATA[編輯]]></Value>
+    <Value Lang="ko-kr"><![CDATA[편집]]></Value>
+    <Value Lang="th"><![CDATA[แก้ไข]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_back">
+    <Neutral><![CDATA[Back]]></Neutral>
+    <Value Lang="_"><![CDATA[戻る]]></Value>
+    <Value Lang="en"><![CDATA[Back]]></Value>
+    <Value Lang="zh-cn"><![CDATA[返回]]></Value>
+    <Value Lang="zh-tc"><![CDATA[返回]]></Value>
+    <Value Lang="ko-kr"><![CDATA[뒤로]]></Value>
+    <Value Lang="th"><![CDATA[กลับ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_match_settings">
+    <Neutral><![CDATA[Match settings]]></Neutral>
+    <Value Lang="_"><![CDATA[対戦設定]]></Value>
+    <Value Lang="en"><![CDATA[Match settings]]></Value>
+    <Value Lang="zh-cn"><![CDATA[对战设置]]></Value>
+    <Value Lang="zh-tc"><![CDATA[對戰設定]]></Value>
+    <Value Lang="ko-kr"><![CDATA[대전 설정]]></Value>
+    <Value Lang="th"><![CDATA[ตั้งค่าการแข่งขัน]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_rounds">
+    <Neutral><![CDATA[Rounds]]></Neutral>
+    <Value Lang="_"><![CDATA[ラウンド数]]></Value>
+    <Value Lang="en"><![CDATA[Rounds]]></Value>
+    <Value Lang="zh-cn"><![CDATA[对战轮数]]></Value>
+    <Value Lang="zh-tc"><![CDATA[對戰輪數]]></Value>
+    <Value Lang="ko-kr"><![CDATA[라운드 수]]></Value>
+    <Value Lang="th"><![CDATA[จำนวนรอบ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_map">
+    <Neutral><![CDATA[Map]]></Neutral>
+    <Value Lang="_"><![CDATA[マップ]]></Value>
+    <Value Lang="en"><![CDATA[Map]]></Value>
+    <Value Lang="zh-cn"><![CDATA[地图]]></Value>
+    <Value Lang="zh-tc"><![CDATA[地圖]]></Value>
+    <Value Lang="ko-kr"><![CDATA[맵]]></Value>
+    <Value Lang="th"><![CDATA[แผนที่]]></Value>
+  </Entry>
+
+  <Entry Key="cradlenoels_room_battlefields">
+    <Neutral><![CDATA[Battlefields]]></Neutral>
+    <Value Lang="_"><![CDATA[戦闘エリア]]></Value>
+    <Value Lang="en"><![CDATA[Battlefields]]></Value>
+    <Value Lang="zh-cn"><![CDATA[战斗区域]]></Value>
+    <Value Lang="zh-tc"><![CDATA[戰鬥區域]]></Value>
+    <Value Lang="ko-kr"><![CDATA[전투 구역]]></Value>
+    <Value Lang="th"><![CDATA[พื้นที่ต่อสู้]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_use_map">
+    <Neutral><![CDATA[Use battlefield]]></Neutral>
+    <Value Lang="_"><![CDATA[この戦場を使用]]></Value>
+    <Value Lang="en"><![CDATA[Use battlefield]]></Value>
+    <Value Lang="zh-cn"><![CDATA[使用此战场]]></Value>
+    <Value Lang="zh-tc"><![CDATA[使用此戰場]]></Value>
+    <Value Lang="ko-kr"><![CDATA[이 전장 사용]]></Value>
+    <Value Lang="th"><![CDATA[ใช้สนามต่อสู้นี้]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_map_unset">
+    <Neutral><![CDATA[Unselected]]></Neutral>
+    <Value Lang="_"><![CDATA[未選択]]></Value>
+    <Value Lang="en"><![CDATA[Unselected]]></Value>
+    <Value Lang="zh-cn"><![CDATA[未选择]]></Value>
+    <Value Lang="zh-tc"><![CDATA[未選擇]]></Value>
+    <Value Lang="ko-kr"><![CDATA[미선택]]></Value>
+    <Value Lang="th"><![CDATA[ยังไม่ได้เลือก]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_initial_danger">
+    <Neutral><![CDATA[Starting danger level]]></Neutral>
+    <Value Lang="_"><![CDATA[初期危険度]]></Value>
+    <Value Lang="en"><![CDATA[Starting danger level]]></Value>
+    <Value Lang="zh-cn"><![CDATA[初始危险度]]></Value>
+    <Value Lang="zh-tc"><![CDATA[初始危險度]]></Value>
+    <Value Lang="ko-kr"><![CDATA[초기 위험도]]></Value>
+    <Value Lang="th"><![CDATA[ระดับอันตรายเริ่มต้น]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_unlock_danger_cap">
+    <Neutral><![CDATA[Unlock match danger cap]]></Neutral>
+    <Value Lang="_"><![CDATA[対戦中の危険度上限を解除]]></Value>
+    <Value Lang="en"><![CDATA[Unlock match danger cap]]></Value>
+    <Value Lang="zh-cn"><![CDATA[解锁整场对局的危险度上限]]></Value>
+    <Value Lang="zh-tc"><![CDATA[解除整場對戰的危險度上限]]></Value>
+    <Value Lang="ko-kr"><![CDATA[대전 전체 위험도 상한 해제]]></Value>
+    <Value Lang="th"><![CDATA[ปลดขีดจำกัดระดับอันตรายตลอดแมตช์]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_enemies">
+    <Neutral><![CDATA[Enemy spawns]]></Neutral>
+    <Value Lang="_"><![CDATA[敵の出現]]></Value>
+    <Value Lang="en"><![CDATA[Enemy spawns]]></Value>
+    <Value Lang="zh-cn"><![CDATA[敌人生成]]></Value>
+    <Value Lang="zh-tc"><![CDATA[敵人生成]]></Value>
+    <Value Lang="ko-kr"><![CDATA[적 생성]]></Value>
+    <Value Lang="th"><![CDATA[การเกิดศัตรู]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_entry_type">
+    <Neutral><![CDATA[Type]]></Neutral>
+    <Value Lang="_"><![CDATA[種類]]></Value>
+    <Value Lang="en"><![CDATA[Type]]></Value>
+    <Value Lang="zh-cn"><![CDATA[类型]]></Value>
+    <Value Lang="zh-tc"><![CDATA[類型]]></Value>
+    <Value Lang="ko-kr"><![CDATA[유형]]></Value>
+    <Value Lang="th"><![CDATA[ประเภท]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_entry_key">
+    <Neutral><![CDATA[Name / ID]]></Neutral>
+    <Value Lang="_"><![CDATA[名前 / ID]]></Value>
+    <Value Lang="en"><![CDATA[Name / ID]]></Value>
+    <Value Lang="zh-cn"><![CDATA[名称／ID]]></Value>
+    <Value Lang="zh-tc"><![CDATA[名稱／ID]]></Value>
+    <Value Lang="ko-kr"><![CDATA[이름 / ID]]></Value>
+    <Value Lang="th"><![CDATA[ชื่อ / ID]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_entry_quantity">
+    <Neutral><![CDATA[Quantity]]></Neutral>
+    <Value Lang="_"><![CDATA[数量]]></Value>
+    <Value Lang="en"><![CDATA[Quantity]]></Value>
+    <Value Lang="zh-cn"><![CDATA[数量]]></Value>
+    <Value Lang="zh-tc"><![CDATA[數量]]></Value>
+    <Value Lang="ko-kr"><![CDATA[수량]]></Value>
+    <Value Lang="th"><![CDATA[จำนวน]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_remove">
+    <Neutral><![CDATA[Remove]]></Neutral>
+    <Value Lang="_"><![CDATA[削除]]></Value>
+    <Value Lang="en"><![CDATA[Remove]]></Value>
+    <Value Lang="zh-cn"><![CDATA[移除]]></Value>
+    <Value Lang="zh-tc"><![CDATA[移除]]></Value>
+    <Value Lang="ko-kr"><![CDATA[제거]]></Value>
+    <Value Lang="th"><![CDATA[ลบ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_equipment">
+    <Neutral><![CDATA[Equipment]]></Neutral>
+    <Value Lang="_"><![CDATA[装備]]></Value>
+    <Value Lang="en"><![CDATA[Equipment]]></Value>
+    <Value Lang="zh-cn"><![CDATA[装备]]></Value>
+    <Value Lang="zh-tc"><![CDATA[裝備]]></Value>
+    <Value Lang="ko-kr"><![CDATA[장비]]></Value>
+    <Value Lang="th"><![CDATA[อุปกรณ์]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_item">
+    <Neutral><![CDATA[Item]]></Neutral>
+    <Value Lang="_"><![CDATA[アイテム]]></Value>
+    <Value Lang="en"><![CDATA[Item]]></Value>
+    <Value Lang="zh-cn"><![CDATA[物品]]></Value>
+    <Value Lang="zh-tc"><![CDATA[物品]]></Value>
+    <Value Lang="ko-kr"><![CDATA[아이템]]></Value>
+    <Value Lang="th"><![CDATA[ไอเทม]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_enemy">
+    <Neutral><![CDATA[Enemy]]></Neutral>
+    <Value Lang="_"><![CDATA[敵]]></Value>
+    <Value Lang="en"><![CDATA[Enemy]]></Value>
+    <Value Lang="zh-cn"><![CDATA[敌人]]></Value>
+    <Value Lang="zh-tc"><![CDATA[敵人]]></Value>
+    <Value Lang="ko-kr"><![CDATA[적]]></Value>
+    <Value Lang="th"><![CDATA[ศัตรู]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_add_equipment">
+    <Neutral><![CDATA[Add equipment]]></Neutral>
+    <Value Lang="_"><![CDATA[装備を追加]]></Value>
+    <Value Lang="en"><![CDATA[Add equipment]]></Value>
+    <Value Lang="zh-cn"><![CDATA[添加装备]]></Value>
+    <Value Lang="zh-tc"><![CDATA[新增裝備]]></Value>
+    <Value Lang="ko-kr"><![CDATA[장비 추가]]></Value>
+    <Value Lang="th"><![CDATA[เพิ่มอุปกรณ์]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_add_item">
+    <Neutral><![CDATA[Add item]]></Neutral>
+    <Value Lang="_"><![CDATA[アイテムを追加]]></Value>
+    <Value Lang="en"><![CDATA[Add item]]></Value>
+    <Value Lang="zh-cn"><![CDATA[添加物品]]></Value>
+    <Value Lang="zh-tc"><![CDATA[新增物品]]></Value>
+    <Value Lang="ko-kr"><![CDATA[아이템 추가]]></Value>
+    <Value Lang="th"><![CDATA[เพิ่มไอเทม]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_add_enemy">
+    <Neutral><![CDATA[Add enemy]]></Neutral>
+    <Value Lang="_"><![CDATA[敵を追加]]></Value>
+    <Value Lang="en"><![CDATA[Add enemy]]></Value>
+    <Value Lang="zh-cn"><![CDATA[添加敌人]]></Value>
+    <Value Lang="zh-tc"><![CDATA[新增敵人]]></Value>
+    <Value Lang="ko-kr"><![CDATA[적 추가]]></Value>
+    <Value Lang="th"><![CDATA[เพิ่มศัตรู]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_guest">
+    <Neutral><![CDATA[Member]]></Neutral>
+    <Value Lang="_"><![CDATA[メンバー]]></Value>
+    <Value Lang="en"><![CDATA[Member]]></Value>
+    <Value Lang="zh-cn"><![CDATA[成员]]></Value>
+    <Value Lang="zh-tc"><![CDATA[成員]]></Value>
+    <Value Lang="ko-kr"><![CDATA[참가자]]></Value>
+    <Value Lang="th"><![CDATA[สมาชิก]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_you">
+    <Neutral><![CDATA[You]]></Neutral>
+    <Value Lang="_"><![CDATA[あなた]]></Value>
+    <Value Lang="en"><![CDATA[You]]></Value>
+    <Value Lang="zh-cn"><![CDATA[你]]></Value>
+    <Value Lang="zh-tc"><![CDATA[你]]></Value>
+    <Value Lang="ko-kr"><![CDATA[나]]></Value>
+    <Value Lang="th"><![CDATA[คุณ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_host">
+    <Neutral><![CDATA[Host]]></Neutral>
+    <Value Lang="_"><![CDATA[ホスト]]></Value>
+    <Value Lang="en"><![CDATA[Host]]></Value>
+    <Value Lang="zh-cn"><![CDATA[主机]]></Value>
+    <Value Lang="zh-tc"><![CDATA[主機]]></Value>
+    <Value Lang="ko-kr"><![CDATA[호스트]]></Value>
+    <Value Lang="th"><![CDATA[โฮสต์]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_skin_normal">
+    <Neutral><![CDATA[Normal]]></Neutral>
+    <Value Lang="_"><![CDATA[ノーマル]]></Value>
+    <Value Lang="en"><![CDATA[Normal]]></Value>
+    <Value Lang="zh-cn"><![CDATA[普通]]></Value>
+    <Value Lang="zh-tc"><![CDATA[普通]]></Value>
+    <Value Lang="ko-kr"><![CDATA[기본]]></Value>
+    <Value Lang="th"><![CDATA[ปกติ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_skin_inverse">
+    <Neutral><![CDATA[Inverse]]></Neutral>
+    <Value Lang="_"><![CDATA[反転]]></Value>
+    <Value Lang="en"><![CDATA[Inverse]]></Value>
+    <Value Lang="zh-cn"><![CDATA[反转]]></Value>
+    <Value Lang="zh-tc"><![CDATA[反轉]]></Value>
+    <Value Lang="ko-kr"><![CDATA[반전]]></Value>
+    <Value Lang="th"><![CDATA[กลับสี]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_skin_red">
+    <Neutral><![CDATA[Red]]></Neutral>
+    <Value Lang="_"><![CDATA[赤]]></Value>
+    <Value Lang="en"><![CDATA[Red]]></Value>
+    <Value Lang="zh-cn"><![CDATA[红色]]></Value>
+    <Value Lang="zh-tc"><![CDATA[紅色]]></Value>
+    <Value Lang="ko-kr"><![CDATA[빨강]]></Value>
+    <Value Lang="th"><![CDATA[แดง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_skin_orange">
+    <Neutral><![CDATA[Orange]]></Neutral>
+    <Value Lang="_"><![CDATA[オレンジ]]></Value>
+    <Value Lang="en"><![CDATA[Orange]]></Value>
+    <Value Lang="zh-cn"><![CDATA[橙色]]></Value>
+    <Value Lang="zh-tc"><![CDATA[橙色]]></Value>
+    <Value Lang="ko-kr"><![CDATA[주황]]></Value>
+    <Value Lang="th"><![CDATA[ส้ม]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_skin_yellow">
+    <Neutral><![CDATA[Yellow]]></Neutral>
+    <Value Lang="_"><![CDATA[黄]]></Value>
+    <Value Lang="en"><![CDATA[Yellow]]></Value>
+    <Value Lang="zh-cn"><![CDATA[黄色]]></Value>
+    <Value Lang="zh-tc"><![CDATA[黃色]]></Value>
+    <Value Lang="ko-kr"><![CDATA[노랑]]></Value>
+    <Value Lang="th"><![CDATA[เหลือง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_skin_green">
+    <Neutral><![CDATA[Green]]></Neutral>
+    <Value Lang="_"><![CDATA[緑]]></Value>
+    <Value Lang="en"><![CDATA[Green]]></Value>
+    <Value Lang="zh-cn"><![CDATA[绿色]]></Value>
+    <Value Lang="zh-tc"><![CDATA[綠色]]></Value>
+    <Value Lang="ko-kr"><![CDATA[초록]]></Value>
+    <Value Lang="th"><![CDATA[เขียว]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_skin_cyan">
+    <Neutral><![CDATA[Cyan]]></Neutral>
+    <Value Lang="_"><![CDATA[シアン]]></Value>
+    <Value Lang="en"><![CDATA[Cyan]]></Value>
+    <Value Lang="zh-cn"><![CDATA[青色]]></Value>
+    <Value Lang="zh-tc"><![CDATA[青色]]></Value>
+    <Value Lang="ko-kr"><![CDATA[청록]]></Value>
+    <Value Lang="th"><![CDATA[ฟ้าอมเขียว]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_skin_blue">
+    <Neutral><![CDATA[Blue]]></Neutral>
+    <Value Lang="_"><![CDATA[青]]></Value>
+    <Value Lang="en"><![CDATA[Blue]]></Value>
+    <Value Lang="zh-cn"><![CDATA[蓝色]]></Value>
+    <Value Lang="zh-tc"><![CDATA[藍色]]></Value>
+    <Value Lang="ko-kr"><![CDATA[파랑]]></Value>
+    <Value Lang="th"><![CDATA[น้ำเงิน]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_skin_purple">
+    <Neutral><![CDATA[Purple]]></Neutral>
+    <Value Lang="_"><![CDATA[紫]]></Value>
+    <Value Lang="en"><![CDATA[Purple]]></Value>
+    <Value Lang="zh-cn"><![CDATA[紫色]]></Value>
+    <Value Lang="zh-tc"><![CDATA[紫色]]></Value>
+    <Value Lang="ko-kr"><![CDATA[보라]]></Value>
+    <Value Lang="th"><![CDATA[ม่วง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_skin_magenta">
+    <Neutral><![CDATA[Magenta]]></Neutral>
+    <Value Lang="_"><![CDATA[マゼンタ]]></Value>
+    <Value Lang="en"><![CDATA[Magenta]]></Value>
+    <Value Lang="zh-cn"><![CDATA[品红色]]></Value>
+    <Value Lang="zh-tc"><![CDATA[洋紅色]]></Value>
+    <Value Lang="ko-kr"><![CDATA[자홍]]></Value>
+    <Value Lang="th"><![CDATA[ม่วงแดง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_search">
+    <Neutral><![CDATA[Search]]></Neutral>
+    <Value Lang="_"><![CDATA[検索]]></Value>
+    <Value Lang="en"><![CDATA[Search]]></Value>
+    <Value Lang="zh-cn"><![CDATA[搜索]]></Value>
+    <Value Lang="zh-tc"><![CDATA[搜尋]]></Value>
+    <Value Lang="ko-kr"><![CDATA[검색]]></Value>
+    <Value Lang="th"><![CDATA[ค้นหา]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_selected">
+    <Neutral><![CDATA[Room selection]]></Neutral>
+    <Value Lang="_"><![CDATA[ルームの構成]]></Value>
+    <Value Lang="en"><![CDATA[Room selection]]></Value>
+    <Value Lang="zh-cn"><![CDATA[房间配置]]></Value>
+    <Value Lang="zh-tc"><![CDATA[房間配置]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방 구성]]></Value>
+    <Value Lang="th"><![CDATA[รายการในห้อง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_add">
+    <Neutral><![CDATA[Add]]></Neutral>
+    <Value Lang="_"><![CDATA[追加]]></Value>
+    <Value Lang="en"><![CDATA[Add]]></Value>
+    <Value Lang="zh-cn"><![CDATA[加入]]></Value>
+    <Value Lang="zh-tc"><![CDATA[加入]]></Value>
+    <Value Lang="ko-kr"><![CDATA[추가]]></Value>
+    <Value Lang="th"><![CDATA[เพิ่ม]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_no_results">
+    <Neutral><![CDATA[No matches]]></Neutral>
+    <Value Lang="_"><![CDATA[該当なし]]></Value>
+    <Value Lang="en"><![CDATA[No matches]]></Value>
+    <Value Lang="zh-cn"><![CDATA[没有匹配的条目]]></Value>
+    <Value Lang="zh-tc"><![CDATA[沒有符合的項目]]></Value>
+    <Value Lang="ko-kr"><![CDATA[검색 결과 없음]]></Value>
+    <Value Lang="th"><![CDATA[ไม่พบรายการ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_all">
+    <Neutral><![CDATA[All]]></Neutral>
+    <Value Lang="_"><![CDATA[すべて]]></Value>
+    <Value Lang="en"><![CDATA[All]]></Value>
+    <Value Lang="zh-cn"><![CDATA[全部]]></Value>
+    <Value Lang="zh-tc"><![CDATA[全部]]></Value>
+    <Value Lang="ko-kr"><![CDATA[전체]]></Value>
+    <Value Lang="th"><![CDATA[ทั้งหมด]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_custom">
+    <Neutral><![CDATA[Custom sequence]]></Neutral>
+    <Value Lang="_"><![CDATA[カスタム順序]]></Value>
+    <Value Lang="en"><![CDATA[Custom sequence]]></Value>
+    <Value Lang="zh-cn"><![CDATA[自定义序列]]></Value>
+    <Value Lang="zh-tc"><![CDATA[自訂順序]]></Value>
+    <Value Lang="ko-kr"><![CDATA[사용자 지정 순서]]></Value>
+    <Value Lang="th"><![CDATA[ลำดับที่กำหนดเอง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_default">
+    <Neutral><![CDATA[Default route]]></Neutral>
+    <Value Lang="_"><![CDATA[標準ルート]]></Value>
+    <Value Lang="en"><![CDATA[Default route]]></Value>
+    <Value Lang="zh-cn"><![CDATA[默认路线]]></Value>
+    <Value Lang="zh-tc"><![CDATA[預設路線]]></Value>
+    <Value Lang="ko-kr"><![CDATA[기본 경로]]></Value>
+    <Value Lang="th"><![CDATA[เส้นทางปกติ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_random">
+    <Neutral><![CDATA[Random]]></Neutral>
+    <Value Lang="_"><![CDATA[ランダム]]></Value>
+    <Value Lang="en"><![CDATA[Random]]></Value>
+    <Value Lang="zh-cn"><![CDATA[随机]]></Value>
+    <Value Lang="zh-tc"><![CDATA[隨機]]></Value>
+    <Value Lang="ko-kr"><![CDATA[무작위]]></Value>
+    <Value Lang="th"><![CDATA[สุ่ม]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_append">
+    <Neutral><![CDATA[Add round]]></Neutral>
+    <Value Lang="_"><![CDATA[ラウンド追加]]></Value>
+    <Value Lang="en"><![CDATA[Add round]]></Value>
+    <Value Lang="zh-cn"><![CDATA[追加一轮]]></Value>
+    <Value Lang="zh-tc"><![CDATA[新增一輪]]></Value>
+    <Value Lang="ko-kr"><![CDATA[라운드 추가]]></Value>
+    <Value Lang="th"><![CDATA[เพิ่มรอบ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_add_hint">
+    <Neutral><![CDATA[Add a round to choose a battlefield]]></Neutral>
+    <Value Lang="_"><![CDATA[ラウンドを追加して戦場を選択]]></Value>
+    <Value Lang="en"><![CDATA[Add a round to choose a battlefield]]></Value>
+    <Value Lang="zh-cn"><![CDATA[追加一轮，选择战斗点]]></Value>
+    <Value Lang="zh-tc"><![CDATA[新增一輪後選擇戰場]]></Value>
+    <Value Lang="ko-kr"><![CDATA[라운드를 추가해 전투 지역을 선택하세요]]></Value>
+    <Value Lang="th"><![CDATA[เพิ่มรอบเพื่อเลือกสนามรบ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_grade">
+    <Neutral><![CDATA[Encounter grade]]></Neutral>
+    <Value Lang="_"><![CDATA[戦場の危険度]]></Value>
+    <Value Lang="en"><![CDATA[Encounter grade]]></Value>
+    <Value Lang="zh-cn"><![CDATA[战斗点危险度]]></Value>
+    <Value Lang="zh-tc"><![CDATA[戰鬥點危險度]]></Value>
+    <Value Lang="ko-kr"><![CDATA[전투 지역 위험도]]></Value>
+    <Value Lang="th"><![CDATA[ระดับอันตรายของสนามรบ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_native">
+    <Neutral><![CDATA[Map’s original enemies]]></Neutral>
+    <Value Lang="_"><![CDATA[戦場の標準編成]]></Value>
+    <Value Lang="en"><![CDATA[Map’s original enemies]]></Value>
+    <Value Lang="zh-cn"><![CDATA[战场原版敌人]]></Value>
+    <Value Lang="zh-tc"><![CDATA[戰場原版敵人]]></Value>
+    <Value Lang="ko-kr"><![CDATA[전투 지역 기본 적]]></Value>
+    <Value Lang="th"><![CDATA[ศัตรูประจำสนามรบ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_custom_enemies">
+    <Neutral><![CDATA[Custom enemies]]></Neutral>
+    <Value Lang="_"><![CDATA[敵を個別設定]]></Value>
+    <Value Lang="en"><![CDATA[Custom enemies]]></Value>
+    <Value Lang="zh-cn"><![CDATA[自定义敌人]]></Value>
+    <Value Lang="zh-tc"><![CDATA[自訂敵人]]></Value>
+    <Value Lang="ko-kr"><![CDATA[사용자 지정 적]]></Value>
+    <Value Lang="th"><![CDATA[กำหนดศัตรูเอง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_no_enemies">
+    <Neutral><![CDATA[No enemies]]></Neutral>
+    <Value Lang="_"><![CDATA[敵なし]]></Value>
+    <Value Lang="en"><![CDATA[No enemies]]></Value>
+    <Value Lang="zh-cn"><![CDATA[无敌人]]></Value>
+    <Value Lang="zh-tc"><![CDATA[無敵人]]></Value>
+    <Value Lang="ko-kr"><![CDATA[적 없음]]></Value>
+    <Value Lang="th"><![CDATA[ไม่มีศัตรู]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_variation">
+    <Neutral><![CDATA[Randomness]]></Neutral>
+    <Value Lang="_"><![CDATA[ランダム度]]></Value>
+    <Value Lang="en"><![CDATA[Randomness]]></Value>
+    <Value Lang="zh-cn"><![CDATA[随机度]]></Value>
+    <Value Lang="zh-tc"><![CDATA[隨機度]]></Value>
+    <Value Lang="ko-kr"><![CDATA[무작위 정도]]></Value>
+    <Value Lang="th"><![CDATA[ความแปรผัน]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_earlier">
+    <Neutral><![CDATA[Earlier]]></Neutral>
+    <Value Lang="_"><![CDATA[前へ移動]]></Value>
+    <Value Lang="en"><![CDATA[Earlier]]></Value>
+    <Value Lang="zh-cn"><![CDATA[前移]]></Value>
+    <Value Lang="zh-tc"><![CDATA[前移]]></Value>
+    <Value Lang="ko-kr"><![CDATA[앞으로]]></Value>
+    <Value Lang="th"><![CDATA[เลื่อนขึ้น]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_later">
+    <Neutral><![CDATA[Later]]></Neutral>
+    <Value Lang="_"><![CDATA[後へ移動]]></Value>
+    <Value Lang="en"><![CDATA[Later]]></Value>
+    <Value Lang="zh-cn"><![CDATA[后移]]></Value>
+    <Value Lang="zh-tc"><![CDATA[後移]]></Value>
+    <Value Lang="ko-kr"><![CDATA[뒤로]]></Value>
+    <Value Lang="th"><![CDATA[เลื่อนลง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_mode">
+    <Neutral><![CDATA[Round order]]></Neutral>
+    <Value Lang="_"><![CDATA[ラウンド順]]></Value>
+    <Value Lang="en"><![CDATA[Round order]]></Value>
+    <Value Lang="zh-cn"><![CDATA[轮次顺序]]></Value>
+    <Value Lang="zh-tc"><![CDATA[輪次順序]]></Value>
+    <Value Lang="ko-kr"><![CDATA[라운드 순서]]></Value>
+    <Value Lang="th"><![CDATA[ลำดับรอบ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_rounds">
+    <Neutral><![CDATA[Round setup]]></Neutral>
+    <Value Lang="_"><![CDATA[ラウンド設定]]></Value>
+    <Value Lang="en"><![CDATA[Round setup]]></Value>
+    <Value Lang="zh-cn"><![CDATA[配置轮次]]></Value>
+    <Value Lang="zh-tc"><![CDATA[設定輪次]]></Value>
+    <Value Lang="ko-kr"><![CDATA[라운드 설정]]></Value>
+    <Value Lang="th"><![CDATA[ตั้งค่ารอบ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_multiplayer_enemy_title">
+    <Neutral><![CDATA[Enemy summon mode]]></Neutral>
+    <Value Lang="_"><![CDATA[敵の生成方法]]></Value>
+    <Value Lang="en"><![CDATA[Enemy summon mode]]></Value>
+    <Value Lang="zh-cn"><![CDATA[刷怪模式]]></Value>
+    <Value Lang="zh-tc"><![CDATA[刷怪模式]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Enemy summon mode]]></Value>
+    <Value Lang="th"><![CDATA[Enemy summon mode]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_multiplayer_enemy_starter">
+    <Neutral><![CDATA[Starter only]]></Neutral>
+    <Value Lang="_"><![CDATA[スターター]]></Value>
+    <Value Lang="en"><![CDATA[Starter only]]></Value>
+    <Value Lang="zh-cn"><![CDATA[仅发起者]]></Value>
+    <Value Lang="zh-tc"><![CDATA[僅發起者]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Starter only]]></Value>
+    <Value Lang="th"><![CDATA[Starter only]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_multiplayer_enemy_smart">
+    <Neutral><![CDATA[Smart average]]></Neutral>
+    <Value Lang="_"><![CDATA[自動平均]]></Value>
+    <Value Lang="en"><![CDATA[Smart average]]></Value>
+    <Value Lang="zh-cn"><![CDATA[智能平均]]></Value>
+    <Value Lang="zh-tc"><![CDATA[智能平均]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Smart average]]></Value>
+    <Value Lang="th"><![CDATA[Smart average]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_multiplayer_enemy_independent">
+    <Neutral><![CDATA[Client independent]]></Neutral>
+    <Value Lang="_"><![CDATA[各人は独立]]></Value>
+    <Value Lang="en"><![CDATA[Client independent]]></Value>
+    <Value Lang="zh-cn"><![CDATA[独立刷新]]></Value>
+    <Value Lang="zh-tc"><![CDATA[獨立刷新]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Client independent]]></Value>
+    <Value Lang="th"><![CDATA[Client independent]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_client_join">
+    <Neutral><![CDATA[Join room]]></Neutral>
+    <Value Lang="_"><![CDATA[ルームに参加]]></Value>
+    <Value Lang="en"><![CDATA[Join room]]></Value>
+    <Value Lang="zh-cn"><![CDATA[加入房间]]></Value>
+    <Value Lang="zh-tc"><![CDATA[加入房間]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방 참가]]></Value>
+    <Value Lang="th"><![CDATA[เข้าร่วมห้อง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_client_address">
+    <Neutral><![CDATA[Host address]]></Neutral>
+    <Value Lang="_"><![CDATA[ホストのアドレス]]></Value>
+    <Value Lang="en"><![CDATA[Host address]]></Value>
+    <Value Lang="zh-cn"><![CDATA[主机地址]]></Value>
+    <Value Lang="zh-tc"><![CDATA[主機位址]]></Value>
+    <Value Lang="ko-kr"><![CDATA[호스트 주소]]></Value>
+    <Value Lang="th"><![CDATA[ที่อยู่โฮสต์]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_client_connecting">
+    <Neutral><![CDATA[Connecting…]]></Neutral>
+    <Value Lang="_"><![CDATA[接続中…]]></Value>
+    <Value Lang="en"><![CDATA[Connecting…]]></Value>
+    <Value Lang="zh-cn"><![CDATA[正在连接…]]></Value>
+    <Value Lang="zh-tc"><![CDATA[正在連線…]]></Value>
+    <Value Lang="ko-kr"><![CDATA[연결 중…]]></Value>
+    <Value Lang="th"><![CDATA[กำลังเชื่อมต่อ…]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_client_lost">
+    <Neutral><![CDATA[Could not reach the host.]]></Neutral>
+    <Value Lang="_"><![CDATA[ホストに接続できません。]]></Value>
+    <Value Lang="en"><![CDATA[Could not reach the host.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[无法连接到主机。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[無法連線至主機。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[호스트에 연결할 수 없습니다.]]></Value>
+    <Value Lang="th"><![CDATA[เชื่อมต่อโฮสต์ไม่ได้]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_client_kicked">
+    <Neutral><![CDATA[The host removed you from the room.]]></Neutral>
+    <Value Lang="_"><![CDATA[ホストにより退室しました。]]></Value>
+    <Value Lang="en"><![CDATA[The host removed you from the room.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[房主已将你移出房间。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[房主已將你移出房間。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방장이 회원님을 내보냈습니다.]]></Value>
+    <Value Lang="th"><![CDATA[เจ้าของห้องนำคุณออกจากห้อง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_client_password">
+    <Neutral><![CDATA[Incorrect room password.]]></Neutral>
+    <Value Lang="_"><![CDATA[パスワードが違います。]]></Value>
+    <Value Lang="en"><![CDATA[Incorrect room password.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[房间密码错误。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[房間密碼錯誤。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방 비밀번호가 틀렸습니다.]]></Value>
+    <Value Lang="th"><![CDATA[รหัสผ่านห้องไม่ถูกต้อง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_client_ping">
+    <Neutral><![CDATA[Disconnected for high latency.]]></Neutral>
+    <Value Lang="_"><![CDATA[通信遅延のため切断されました。]]></Value>
+    <Value Lang="en"><![CDATA[Disconnected for high latency.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[延迟超过房间限制，已断开。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[延遲超過房間限制，已中斷。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[지연 시간이 높아 연결이 끊겼습니다.]]></Value>
+    <Value Lang="th"><![CDATA[ตัดการเชื่อมต่อเนื่องจากความหน่วงสูง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_client_version">
+    <Neutral><![CDATA[Incompatible room data or mod version.]]></Neutral>
+    <Value Lang="_"><![CDATA[ルームデータまたはModのバージョンが一致しません。]]></Value>
+    <Value Lang="en"><![CDATA[Incompatible room data or mod version.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[房间数据或 Mod 版本不兼容。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[房間資料或 Mod 版本不相容。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방 데이터 또는 모드 버전이 호환되지 않습니다.]]></Value>
+    <Value Lang="th"><![CDATA[ข้อมูลห้องหรือเวอร์ชันม็อดไม่ตรงกัน]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_client_closed">
+    <Neutral><![CDATA[The host closed the room.]]></Neutral>
+    <Value Lang="_"><![CDATA[ルームが閉じられました。]]></Value>
+    <Value Lang="en"><![CDATA[The host closed the room.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[房主已关闭房间。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[房主已關閉房間。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방장이 방을 닫았습니다.]]></Value>
+    <Value Lang="th"><![CDATA[เจ้าของห้องปิดห้องแล้ว]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_start">
+    <Neutral><![CDATA[Start game]]></Neutral>
+    <Value Lang="_"><![CDATA[ゲーム開始]]></Value>
+    <Value Lang="en"><![CDATA[Start game]]></Value>
+    <Value Lang="zh-cn"><![CDATA[开始游戏]]></Value>
+    <Value Lang="zh-tc"><![CDATA[開始遊戲]]></Value>
+    <Value Lang="ko-kr"><![CDATA[게임 시작]]></Value>
+    <Value Lang="th"><![CDATA[เริ่มเกม]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_started">
+    <Neutral><![CDATA[Game started]]></Neutral>
+    <Value Lang="_"><![CDATA[ゲーム開始済み]]></Value>
+    <Value Lang="en"><![CDATA[Game started]]></Value>
+    <Value Lang="zh-cn"><![CDATA[游戏已开始]]></Value>
+    <Value Lang="zh-tc"><![CDATA[遊戲已開始]]></Value>
+    <Value Lang="ko-kr"><![CDATA[게임 시작됨]]></Value>
+    <Value Lang="th"><![CDATA[เกมเริ่มแล้ว]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_ready">
+    <Neutral><![CDATA[Ready]]></Neutral>
+    <Value Lang="_"><![CDATA[準備完了]]></Value>
+    <Value Lang="en"><![CDATA[Ready]]></Value>
+    <Value Lang="zh-cn"><![CDATA[准备]]></Value>
+    <Value Lang="zh-tc"><![CDATA[準備]]></Value>
+    <Value Lang="ko-kr"><![CDATA[준비]]></Value>
+    <Value Lang="th"><![CDATA[พร้อม]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_unready">
+    <Neutral><![CDATA[Cancel ready]]></Neutral>
+    <Value Lang="_"><![CDATA[準備を解除]]></Value>
+    <Value Lang="en"><![CDATA[Cancel ready]]></Value>
+    <Value Lang="zh-cn"><![CDATA[取消准备]]></Value>
+    <Value Lang="zh-tc"><![CDATA[取消準備]]></Value>
+    <Value Lang="ko-kr"><![CDATA[준비 취소]]></Value>
+    <Value Lang="th"><![CDATA[ยกเลิกพร้อม]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_kick">
+    <Neutral><![CDATA[Kick]]></Neutral>
+    <Value Lang="_"><![CDATA[退出させる]]></Value>
+    <Value Lang="en"><![CDATA[Kick]]></Value>
+    <Value Lang="zh-cn"><![CDATA[踢出]]></Value>
+    <Value Lang="zh-tc"><![CDATA[踢出]]></Value>
+    <Value Lang="ko-kr"><![CDATA[내보내기]]></Value>
+    <Value Lang="th"><![CDATA[นำออก]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_view">
+    <Neutral><![CDATA[View]]></Neutral>
+    <Value Lang="_"><![CDATA[詳細]]></Value>
+    <Value Lang="en"><![CDATA[View]]></Value>
+    <Value Lang="zh-cn"><![CDATA[查看]]></Value>
+    <Value Lang="zh-tc"><![CDATA[查看]]></Value>
+    <Value Lang="ko-kr"><![CDATA[보기]]></Value>
+    <Value Lang="th"><![CDATA[ดู]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_config_load_failed">
+    <Neutral><![CDATA[Could not load the saved room settings.]]></Neutral>
+    <Value Lang="en"><![CDATA[Could not load the saved room settings.]]></Value>
+    <Value Lang="_"><![CDATA[保存したルーム設定を読み込めません。]]></Value>
+    <Value Lang="zh-cn"><![CDATA[未能读取上次的房间配置。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[未能讀取上次的房間設定。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[저장한 방 설정을 불러올 수 없습니다.]]></Value>
+    <Value Lang="th"><![CDATA[โหลดการตั้งค่าห้องที่บันทึกไว้ไม่ได้]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_config_save_failed">
+    <Neutral><![CDATA[Could not save the room settings.]]></Neutral>
+    <Value Lang="en"><![CDATA[Could not save the room settings.]]></Value>
+    <Value Lang="_"><![CDATA[ルーム設定を保存できません。]]></Value>
+    <Value Lang="zh-cn"><![CDATA[未能保存房间配置。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[未能儲存房間設定。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방 설정을 저장할 수 없습니다.]]></Value>
+    <Value Lang="th"><![CDATA[บันทึกการตั้งค่าห้องไม่ได้]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_disable">
+    <Neutral><![CDATA[Disable]]></Neutral>
+    <Value Lang="_"><![CDATA[無効にする]]></Value>
+    <Value Lang="en"><![CDATA[Disable]]></Value>
+    <Value Lang="zh-cn"><![CDATA[禁用]]></Value>
+    <Value Lang="zh-tc"><![CDATA[停用]]></Value>
+    <Value Lang="ko-kr"><![CDATA[비활성화]]></Value>
+    <Value Lang="th"><![CDATA[ปิดใช้งาน]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_enable">
+    <Neutral><![CDATA[Enable]]></Neutral>
+    <Value Lang="_"><![CDATA[有効にする]]></Value>
+    <Value Lang="en"><![CDATA[Enable]]></Value>
+    <Value Lang="zh-cn"><![CDATA[启用]]></Value>
+    <Value Lang="zh-tc"><![CDATA[啟用]]></Value>
+    <Value Lang="ko-kr"><![CDATA[활성화]]></Value>
+    <Value Lang="th"><![CDATA[เปิดใช้งาน]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_disable_all">
+    <Neutral><![CDATA[Disable all]]></Neutral>
+    <Value Lang="_"><![CDATA[すべて無効]]></Value>
+    <Value Lang="en"><![CDATA[Disable all]]></Value>
+    <Value Lang="zh-cn"><![CDATA[全部禁用]]></Value>
+    <Value Lang="zh-tc"><![CDATA[全部停用]]></Value>
+    <Value Lang="ko-kr"><![CDATA[모두 비활성화]]></Value>
+    <Value Lang="th"><![CDATA[ปิดทั้งหมด]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_enable_all">
+    <Neutral><![CDATA[Enable all]]></Neutral>
+    <Value Lang="_"><![CDATA[すべて有効]]></Value>
+    <Value Lang="en"><![CDATA[Enable all]]></Value>
+    <Value Lang="zh-cn"><![CDATA[全部启用]]></Value>
+    <Value Lang="zh-tc"><![CDATA[全部啟用]]></Value>
+    <Value Lang="ko-kr"><![CDATA[모두 활성화]]></Value>
+    <Value Lang="th"><![CDATA[เปิดทั้งหมด]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_disabled">
+    <Neutral><![CDATA[Disabled]]></Neutral>
+    <Value Lang="_"><![CDATA[無効]]></Value>
+    <Value Lang="en"><![CDATA[Disabled]]></Value>
+    <Value Lang="zh-cn"><![CDATA[已禁用]]></Value>
+    <Value Lang="zh-tc"><![CDATA[已停用]]></Value>
+    <Value Lang="ko-kr"><![CDATA[비활성화됨]]></Value>
+    <Value Lang="th"><![CDATA[ปิดใช้งานแล้ว]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_contents_hint">
+    <Neutral><![CDATA[Items: given at start. Others: (-n) disabled]]></Neutral>
+    <Value Lang="_"><![CDATA[アイテム：開始時の所持品。他：(-n) は無効の数]]></Value>
+    <Value Lang="en"><![CDATA[Items: given at start. Others: (-n) disabled]]></Value>
+    <Value Lang="zh-cn"><![CDATA[物品：初始给予。其他：(-n) 为已禁用数量]]></Value>
+    <Value Lang="zh-tc"><![CDATA[物品：初始給予。其他：(-n) 為已停用數量]]></Value>
+    <Value Lang="ko-kr"><![CDATA[아이템: 시작 시 지급. 기타: (-n) 비활성화 수]]></Value>
+    <Value Lang="th"><![CDATA[ไอเทม: ให้ตอนเริ่ม อื่นๆ: (-n) คือจำนวนที่ปิด]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_room_cost">
+    <Neutral><![CDATA[Cost]]></Neutral>
+    <Value Lang="_"><![CDATA[コスト]]></Value>
+    <Value Lang="en"><![CDATA[Cost]]></Value>
+    <Value Lang="zh-cn"><![CDATA[容量]]></Value>
+    <Value Lang="zh-tc"><![CDATA[容量]]></Value>
+    <Value Lang="ko-kr"><![CDATA[코스트]]></Value>
+    <Value Lang="th"><![CDATA[ค่าใช้]]></Value>
+  </Entry>
+</CradleLoader.Lang>

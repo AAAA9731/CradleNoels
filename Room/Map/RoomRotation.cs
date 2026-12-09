@@ -1,0 +1,140 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+
+namespace CradleNoels.Room.Map;
+
+internal enum RotationMode { Default, Custom, Random }
+internal enum EnemySpawnMode { StarterOnly, SmartAverage, Independent }
+
+// Each occurrence in the sequence owns its own overrides, including when two rounds share a map.
+internal sealed class RoomRoundSlot
+{
+    private readonly Dictionary<string, EncounterSettings> byBattlefield = new();
+    public RoomBattlefield Battlefield { get; private set; }
+    internal EncounterSettings Encounter => byBattlefield[Battlefield.ImagePath];
+
+    internal RoomRoundSlot(RoomBattlefield area) => SelectMap(area);
+
+    internal void SelectMap(RoomBattlefield area)
+    {
+        Battlefield = area;
+        if (!byBattlefield.ContainsKey(area.ImagePath))
+            byBattlefield.Add(area.ImagePath, new EncounterSettings { UseNative = area.Grade > 0 });
+    }
+}
+
+internal sealed class EncounterSettings
+{
+    internal bool UseNative { get; set; }
+    internal ObservableCollection<RoomConfigEntry> Enemies { get; } = [];
+}
+
+internal sealed class BattleRound
+{
+    internal BattleRound(RoomBattlefield map, IReadOnlyDictionary<string, int> enemies)
+    {
+        Map = map;
+        Enemies = enemies;
+    }
+
+    internal RoomBattlefield Map { get; }
+    // null delegates the entire encounter to the original summoner. An empty override is pure PvP.
+    internal IReadOnlyDictionary<string, int> Enemies { get; }
+}
+
+internal sealed class RoomRotation
+{
+    private static readonly IReadOnlyDictionary<string, int> NoEnemies =
+        new ReadOnlyDictionary<string, int>(new Dictionary<string, int>());
+    private readonly bool usesEnemies;
+    private readonly RotationMode mode;
+    private readonly EnemySpawnMode spawnMode;
+    private readonly int seed;
+    private readonly int variation;
+    private readonly BattleRound[] custom;
+    private readonly Dictionary<(string, int), RoomBattlefield[]> regions;
+    private readonly Dictionary<int, RoomBattlefield[]> tiers;
+    private readonly int[] strengths;
+    internal int Count { get; }
+
+    internal RoomRotation(RoomMatchSettings settings, IReadOnlyList<RoomBattlefield> catalog, int seed)
+    {
+        this.seed = seed;
+        usesEnemies = settings.UsesEnemies;
+        mode = settings.Mode;
+        spawnMode = settings.SpawnMode;
+        variation = settings.Randomness;
+        Count = settings.RoundCount;
+        if (mode == RotationMode.Custom)
+        {
+            custom = settings.Sequence.Select(slot => new BattleRound(slot.Battlefield, !usesEnemies ? NoEnemies : slot.Encounter.UseNative
+                ? null : slot.Encounter.Enemies.ToDictionary(e => e.Key, e => e.Quantity))).ToArray();
+            return;
+        }
+        if (mode == RotationMode.Default)
+        {
+            regions = catalog.Where(m => m.Grade > 0).GroupBy(m => (m.Region, m.Grade))
+                .ToDictionary(g => g.Key, g => g.ToArray());
+            return;
+        }
+        tiers = catalog.Where(m => m.Grade >= settings.MinStrength && m.Grade <= settings.MaxStrength &&
+                (!usesEnemies || m.EnemyKeys.Count > 0) && !m.EnemyKeys.Any(k => k.StartsWith("BOSS_", StringComparison.Ordinal)))
+            .GroupBy(m => m.Grade).ToDictionary(g => g.Key, g => g.ToArray());
+        strengths = tiers.Keys.OrderBy(g => g).ToArray();
+    }
+
+    internal BattleRound RoundAt(int index)
+    {
+        if (index < 0 || index >= Count) throw new ArgumentOutOfRangeException(nameof(index));
+        if (mode == RotationMode.Custom) return custom[index];
+        // A host seed fixes each round independently, so browsing backwards cannot reroll a match.
+        var rng = new Random(unchecked(seed + index * 16777619));
+        if (mode == RotationMode.Default)
+        {
+            int stage = index % 8;
+            var maps = regions[(stage < 4 ? "forest" : "mount", stage % 4 + 1)];
+            return new BattleRound(maps[rng.Next(maps.Length)], usesEnemies ? null : NoEnemies);
+        }
+        int tier = RollStrength(rng);
+        var choices = tiers[tier];
+        var map = choices[rng.Next(choices.Length)];
+        if (!usesEnemies) return new BattleRound(map, NoEnemies);
+        var pool = map.EnemyKeys.ToArray();
+        int types = rng.Next(1, pool.Length + 1);
+        var enemies = new Dictionary<string, int>();
+        for (int i = 0; i < types; i++)
+        {
+            int pick = rng.Next(i, pool.Length);
+            (pool[i], pool[pick]) = (pool[pick], pool[i]);
+            enemies.Add(pool[i], 1);
+        }
+        return new BattleRound(map, enemies);
+    }
+
+    private int RollStrength(Random rng)
+    {
+        // Blend a central pick with a uniform pick; 100% gives each admissible grade equal odds.
+        if (rng.Next(100) < variation) return strengths[rng.Next(strengths.Length)];
+        int center = strengths.Length / 2;
+        if (strengths.Length % 2 == 0) center -= rng.Next(2);
+        return strengths[center];
+    }
+
+    // Same per-spawner rounding as the original SmartAverage summoner patch. This applies
+    // to each configured enemy count and to the native simultaneous-enemy limit.
+    internal int CountForSpawner(int configured, int participants, bool isHost)
+    {
+        if (participants < 1) throw new ArgumentOutOfRangeException(nameof(participants));
+        if (configured < 0) throw new ArgumentOutOfRangeException(nameof(configured));
+        if (!usesEnemies) return 0;
+        return spawnMode switch
+        {
+            EnemySpawnMode.StarterOnly => isHost ? configured : 0,
+            EnemySpawnMode.SmartAverage when participants > 1 =>
+                (int)Math.Ceiling(configured * ((1f + 0.25f * (participants - 1)) / participants)),
+            _ => configured
+        };
+    }
+}

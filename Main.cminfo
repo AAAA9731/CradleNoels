@@ -3,6 +3,6 @@
 <Mod Id="aaaa.cradlenoels" Version="1.0.0">
   <Name>CradleNoels</Name>
   <Author>Alon_</Author>
-  <Description>Multiplayer for Alice in Cradle.</Description>
+  <Description>Multiplayer for Alice in Cradle (work in progress: host settings and room panel).</Description>
   <GameVersion>0.30i</GameVersion>
 </Mod>

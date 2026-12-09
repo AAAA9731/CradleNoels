@@ -1,0 +1,25 @@
+﻿<Window Width="634" Height="472" ViewModel="CradleNoels.Room.Lobby.RoomViewModel" Internal="true" AutoRegister="false" OnBuildCompleted="BindProfile">
+  <CanvasBegin Name="Root" Width="574" Height="412" />
+  <Text X="20" Y="8" Width="370" Height="32" Size="18" Align="Center" Text="&amp;&amp;cradlenoels_character_settings" Color="554C4AFF" />
+  <Button Name="BackButton" X="424" Y="8" Width="130" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_room_back" Command="{Binding BackToRoomCommand}" />
+  <Separator X="0" Y="54" MarginBefore="0" MarginAfter="0" DrawWidthRate="0.92" Color="554C4A80" />
+  <Text X="20" Y="76" Width="150" Height="32" Size="16" Text="&amp;&amp;cradlenoels_room_nickname" Color="554C4AFF" />
+  <Input Name="NicknameInput" X="188" Y="76" Width="350" Height="32" MaxLen="16" ChangedDelayMaxT="1" Text="{Binding LocalPlayer.Nickname}" />
+  <Text X="20" Y="126" Width="150" Height="32" Size="14" Text="&amp;&amp;cradlenoels_nickname_background" Color="554C4AFF" />
+  <Text Name="NicknameSample" X="188" Y="126" Width="128" Height="32" Size="14" Align="Center" Text="{Binding LocalPlayer.Name}" Color="554C4AFF" BackgroundColor="FFFFFF01" Radius="3" />
+  <Input Name="BackgroundHex" X="334" Y="126" Width="90" Height="32" MaxLen="7" AllocEmpty="true" ChangedDelayMaxT="1" Text="{Binding LocalPlayer.BackgroundHex}" />
+  <Button X="456" Y="126" Width="98" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_route_random" Command="{Binding RandomizeBackgroundCommand}" />
+  <ColorCell X="188" Y="178" Width="32" Height="26" DefColor="E1CFA3FF" OpenPrompt="false" UseText="false" UseAlpha="false" />
+  <ColorCell X="234" Y="178" Width="32" Height="26" DefColor="CE8D82FF" OpenPrompt="false" UseText="false" UseAlpha="false" />
+  <ColorCell X="280" Y="178" Width="32" Height="26" DefColor="C19A55FF" OpenPrompt="false" UseText="false" UseAlpha="false" />
+  <ColorCell X="326" Y="178" Width="32" Height="26" DefColor="87AA83FF" OpenPrompt="false" UseText="false" UseAlpha="false" />
+  <ColorCell X="372" Y="178" Width="32" Height="26" DefColor="79AFB0FF" OpenPrompt="false" UseText="false" UseAlpha="false" />
+  <ColorCell X="418" Y="178" Width="32" Height="26" DefColor="819CC6FF" OpenPrompt="false" UseText="false" UseAlpha="false" />
+  <ColorCell X="464" Y="178" Width="32" Height="26" DefColor="A58EB2FF" OpenPrompt="false" UseText="false" UseAlpha="false" />
+  <ColorCell X="510" Y="178" Width="32" Height="26" DefColor="595760FF" OpenPrompt="false" UseText="false" UseAlpha="false" />
+  <Image Name="CharacterPreview" X="231" Y="226" Width="112" Height="128" />
+  <Button Name="PrevSkinButton" X="99" Y="276" Width="80" Height="32" Skin="normal" Text="&lt;" OnClick="SelectPreviousSkin" NaviRight="NextSkinButton" />
+  <Button Name="NextSkinButton" X="395" Y="276" Width="80" Height="32" Skin="normal" Text="&gt;" OnClick="SelectNextSkin" />
+  <Text Name="SkinName" X="112" Y="371" Width="350" Height="28" Size="15" Align="Center" Text="{Binding LocalPlayer.SkinName}" Color="554C4AFF" />
+  <CanvasEnd />
+</Window>

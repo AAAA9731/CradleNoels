@@ -1,12 +1,11 @@
 ﻿using BepInEx.Logging;
 using CradleLoader;
 using CradleLoader.Loader;
-using nel.title;
 using XX;
 using HarmonyLib;
 using System;
 using System.Collections.Generic;
-using CradleNoels.Networking;
+using CradleNoels.Title;
 
 namespace CradleNoels
 {
@@ -26,23 +25,23 @@ namespace CradleNoels
         /// <summary>Patch classes that could not be applied on this game version, as "class: reason"; empty when all applied.</summary>
         internal static readonly List<string> PatchFailures = [];
 
-        /// <summary>CATEG value CradleLoader assigned to the "Multiplayer" game menu category; -1 until registered.</summary>
-        internal static int MultiplayerCategory = -1;
-
         private void Awake()
         {
-            // Plugin startup logic. PluginInstance is set first: MTRExtension.Load reads the package's resource folder from it.
+            // Plugin startup logic. PluginInstance is set first: the skin loaders read the package's resource folder from it.
             PluginInstance = this;
             Logger = base.Logger;
             _harmony = new Harmony(Info.Metadata.GUID);
             ApplyPatches();
-            RegisterMenus();
+            TitleFlow.Register();
+            ShadowNoels.Install();
+            MatchFlow.Install();
 
             Logger.LogMessage(Environment.NewLine + LOGO_PLUGIN +
                               Environment.NewLine + $"Version {Package.Version}" +
                               Environment.NewLine + "Created by Alon_, Created at 2026-4-13, Happy birthday to myself");
-            MTRExtension.Load();
-            ReceiveMessageManager.Init();
+            CLAPI.Game.Assets.WhenReady(MTRExtension.LoadSkins);
+            CLAPI.Game.Assets.WhenReady(NoelSkins.LoadPreviews);
+            CLAPI.Game.Assets.WhenReady(TitleFlow.LoadPicture);
         }
 
         /// <summary>
@@ -70,26 +69,6 @@ namespace CradleNoels
             Logger.LogInfo($"Applied {PatchedClassCount} patch classes, {PatchFailures.Count} failed.");
         }
 
-        /// <summary>Title screen button and game menu category, through CradleLoader instead of patching the vanilla menus.</summary>
-        private static void RegisterMenus()
-        {
-            // After "New Game" and "Continue".
-            CLAPI.MainMenu.AddButton("&&btn_multiplayer", OnMultiplayerButton, 2);
-            MultiplayerCategory = CLAPI.Game.Menu.AddCategory("&&multiplayer_cata", UiGMCMultiplayer.Build, () => DB.IsMultiplayer);
-        }
-
-        /// <summary>Opens the host/client choice: the title goes to its difficulty-select state and Patch_SceneTitleTemp_changeState swaps in UITitleMultiplayerConfirm.</summary>
-        private static void OnMultiplayerButton()
-        {
-            SceneTitleTemp title = UnityEngine.Object.FindObjectOfType<SceneTitleTemp>();
-            if (title == null)
-            {
-                return;
-            }
-            DB.CNUIClicking = true;
-            title.changeState(SceneTitleTemp.STATE.DIFF_SELECT);
-        }
-
         public const string LOGO_PLUGIN =
             """
              ██████╗██████╗  █████╗ ██████╗ ██╗     ███████╗  ███╗   ██╗ ██████╗ ███████╗██╗     ███████╗
@@ -100,10 +79,24 @@ namespace CradleNoels
              ╚═════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚══════╝╚══════╝  ╚═╝  ╚═══╝ ╚═════╝ ╚══════╝╚══════╝╚══════╝
             """;
 
+        private void OnApplicationQuit()
+        {
+            TitleFlow.StopSession();
+            ReleaseOwnedResources();
+        }
+
         private void OnDestroy()
         {
+            TitleFlow.StopSession();
+            ReleaseOwnedResources();
             StopAllCoroutines();
             _harmony?.UnpatchSelf();
+        }
+
+        private void ReleaseOwnedResources()
+        {
+            if (CLAPI.Res.TryGet(Info.Metadata.GUID, out var resources))
+                resources.Own.ReleaseAll();
         }
     }
 }

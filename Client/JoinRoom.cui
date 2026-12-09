@@ -1,0 +1,15 @@
+<Window Width="610" Height="380" ViewModel="CradleNoels.Client.JoinRoomViewModel" Internal="true" AutoRegister="false">
+  <CanvasBegin Width="550" Height="320" />
+  <Text X="20" Y="8" Width="510" Height="32" Size="18" Align="Center" Text="&amp;&amp;cradlenoels_client_join" Color="554C4AFF" />
+  <Separator X="0" Y="54" MarginBefore="0" MarginAfter="0" DrawWidthRate="0.92" Color="554C4A80" />
+  <Text X="20" Y="74" Width="220" Height="32" Size="16" Text="&amp;&amp;cradlenoels_client_address" Color="554C4AFF" />
+  <Input Name="Address" X="264" Y="74" Width="246" Height="32" ChangedDelayMaxT="1" Text="{Binding Address}" Enabled="{Binding CanJoin}" />
+  <Text X="20" Y="122" Width="220" Height="32" Size="16" Text="&amp;&amp;cradlenoels_host_port" Color="554C4AFF" />
+  <Input X="264" Y="122" Width="246" Height="32" Min="1" Max="65535" MaxLen="5" Integer="true" ChangedDelayMaxT="1" Text="{Binding Port}" Enabled="{Binding CanJoin}" />
+  <Text X="20" Y="170" Width="220" Height="32" Size="16" Text="&amp;&amp;cradlenoels_host_password" Color="554C4AFF" />
+  <Input X="264" Y="170" Width="246" Height="32" ChangedDelayMaxT="1" Text="{Binding Password}" Enabled="{Binding CanJoin}" />
+  <Text X="20" Y="219" Width="510" Height="30" Size="14" Align="Center" Color="554C4AFF" Text="{Binding Status}" />
+  <Button X="87" Y="271" Width="172" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_client_join" Command="{Binding JoinCommand}" />
+  <Button X="291" Y="271" Width="172" Height="32" Skin="normal" Text="&amp;&amp;Cancel" Command="{Binding BackCommand}" />
+  <CanvasEnd />
+</Window>

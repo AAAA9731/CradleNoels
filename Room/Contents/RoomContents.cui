@@ -1,0 +1,18 @@
+﻿<Window Width="628" Height="386" ViewModel="CradleNoels.Room.Contents.RoomContentsViewModel" Internal="true" AutoRegister="false">
+  <CanvasBegin Width="568" Height="326" />
+  <Text X="20" Y="8" Width="350" Height="32" Size="18" Text="{Binding Title}" Color="554C4AFF" />
+  <Button X="418" Y="8" Width="130" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_room_back" Command="{Binding BackCommand}" />
+  <Separator X="0" Y="54" MarginBefore="0" MarginAfter="0" DrawWidthRate="1" Color="554C4A80" />
+  <Text X="24" Y="72" Width="330" Height="30" Size="14" Text="{Binding Heading}" Color="554C4AFF" />
+  <Text X="392" Y="72" Width="126" Height="30" Align="Right" Size="14" Text="&amp;&amp;cradlenoels_room_entry_quantity" Visible="{Binding ShowQuantity}" Color="554C4AFF" />
+  <PanelBegin X="20" Y="118" Width="528" Height="190" Scroll="true" />
+  <ListBegin Items="{Binding Entries}" />
+  <CanvasBegin Width="498" Height="38" />
+  <Text X="4" Y="4" Width="350" Height="30" Size="15" Text="{Binding Name}" Color="554C4AFF" />
+  <Text X="376" Y="4" Width="118" Height="30" Align="Right" Size="15" Text="{Binding Quantity}" Visible="{Binding ShowQuantity, Source=ViewModel}" Color="554C4AFF" />
+  <CanvasEnd />
+  <LineBreak />
+  <ListEnd />
+  <PanelEnd />
+  <CanvasEnd />
+</Window>

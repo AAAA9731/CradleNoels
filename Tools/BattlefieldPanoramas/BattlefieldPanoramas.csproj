@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <CradleToolsRoot Condition="'$(CradleToolsRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\Projects</CradleToolsRoot>
+    <ToolkitDir>$(CradleToolsRoot)\CradleToolkit\bin\Release\net472</ToolkitDir>
+    <ConverterDir>$(CradleToolsRoot)\CradleLoader\tools\AicTmapToCmap</ConverterDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(ConverterDir)\BinaryReaderBE.cs;$(ConverterDir)\ChipCatalog.cs;$(ConverterDir)\Diagnostics.cs;$(ConverterDir)\TmapConverter.cs" />
+    <Compile Include="$(CradleToolsRoot)\CradleToolkit\Shared\IsExternalInit.cs" />
+    <Reference Include="CradleToolkit" HintPath="$(ToolkitDir)\CradleToolkit.dll" />
+    <Reference Include="System.Memory" HintPath="$(ToolkitDir)\System.Memory.dll" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(MSBuildSDKsPath)\Microsoft.NET.Sdk\tools\net472\Newtonsoft.Json.dll" />
+    <Reference Include="System.Xml.Linq" />
+    <Using Include="System" />
+    <Using Include="System.Collections.Generic" />
+    <Using Include="System.IO" />
+    <Using Include="System.Linq" />
+    <Using Include="System.Text" />
+  </ItemGroup>
+</Project>

@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
     CradleNoels: multiplayer for Alice in Cradle, as a CradleLoader mod.
@@ -18,31 +18,17 @@
 
   <!-- Local working folders are not part of the project. -->
   <ItemGroup>
-    <Compile Remove=".work\**;.tmp\**;.claude\**" />
+    <Compile Remove=".work\**;.tmp\**;.claude\**;Tools\**" />
     <None Remove=".work\**;.tmp\**;.claude\**" />
   </ItemGroup>
 
-  <!-- Libraries the game does not have; they are packed into the package's Assemblies\. -->
+  <!--
+    Build-time only packages; nothing from NuGet ships. CradleLoader loads and scans every dll in the package's Assemblies\, so a
+    library added later must load on the game's Mono (netstandard2.1, no System.Reflection.Emit.* packages) before it is packed.
+  -->
   <ItemGroup>
-    <PackageReference Include="LiteNetLib" Version="0.9.5.2" />
-    <PackageReference Include="protobuf-net" Version="3.1.33" />
     <PackageReference Include="Krafs.Publicizer" Version="2.3.0" PrivateAssets="all" />
   </ItemGroup>
-
-  <!--
-    Which libraries ship. CradleLoader loads and scans every dll in Assemblies\, so every dll in the package must load on the game's Mono:
-    - protobuf-net 3.1, not 2.4: 2.4.9's netstandard2.0 build references System.Reflection.Emit.ILGeneration and friends, which the
-      game does not have, and pulls old System.* packages (System.Linq, System.Xml.*, ...) that do not load either. protobuf-net 3.1
-      targets netstandard2.1 (Emit comes from netstandard).
-    - System.Collections.Immutable 1.7.1 (protobuf-net.Core) needs System.Memory 4.0.1.1, the version CradleLoader already ships in
-      BepInEx\plugins\CradleLoader\libs together with System.Buffers and System.Runtime.CompilerServices.Unsafe, so those are not packed.
-  -->
-  <Target Name="CradleNoelsShippedLibraries" AfterTargets="ResolveLockFileCopyLocalFiles">
-    <ItemGroup>
-      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)"
-                               Condition="'%(Filename)' != 'LiteNetLib' And '%(Filename)' != 'protobuf-net' And '%(Filename)' != 'protobuf-net.Core' And '%(Filename)' != 'System.Collections.Immutable'" />
-    </ItemGroup>
-  </Target>
 
   <!--
     Harmony transpilers use System.Reflection.Emit types. The game's BepInEx\core\0Harmony.dll is built against mscorlib, whose
@@ -73,15 +59,154 @@
     <Reference Include="ttr" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\ttr.dll" Private="false" />
   </ItemGroup>
 
-  <!-- Resources under Res\ are packed as-is into the package's Res\. -->
   <ItemGroup>
-    <Folder Include="Res\" />
+    <Reference Include="LiteNetLib" HintPath="Libs\LiteNetLib.dll" Private="true" />
   </ItemGroup>
+
+  <!-- Resources under Res\ are packed as-is into the package's Res\. -->
 
   <Import Project="CradleMod.targets" />
 
   <ItemGroup>
     <Reference Remove="0Harmony" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Client\JoinRoom.cui.cs">
+      <DependentUpon>JoinRoom.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Client\JoinRoom.cui.g.cs">
+      <DependentUpon>JoinRoom.cui</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <Visible>False</Visible>
+    </Compile>
+    <Compile Update="Client\JoinRoomViewModel.cs">
+      <DependentUpon>JoinRoom.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Host\HostConfig.cui.cs">
+      <DependentUpon>HostConfig.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Host\HostConfig.cui.g.cs">
+      <DependentUpon>HostConfig.cui</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <Visible>False</Visible>
+    </Compile>
+    <Compile Update="Host\HostConfigViewModel.cs">
+      <DependentUpon>HostConfig.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Room\Contents\RoomContents.cui.cs">
+      <DependentUpon>RoomContents.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Room\Contents\RoomContents.cui.g.cs">
+      <DependentUpon>RoomContents.cui</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <Visible>False</Visible>
+    </Compile>
+    <Compile Update="Room\Lobby\RoomPanel.cui.cs">
+      <DependentUpon>RoomPanel.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Room\Lobby\RoomPanel.cui.g.cs">
+      <DependentUpon>RoomPanel.cui</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <Visible>False</Visible>
+    </Compile>
+    <Compile Update="Room\Lobby\RoomViewModel.cs">
+      <DependentUpon>RoomPanel.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Room\Lobby\PlayerProfile.cui.cs">
+      <DependentUpon>PlayerProfile.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Room\Lobby\PlayerProfile.cui.g.cs">
+      <DependentUpon>PlayerProfile.cui</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <Visible>False</Visible>
+    </Compile>
+    <Compile Update="Room\Contents\RoomEntries.cui.cs">
+      <DependentUpon>RoomEntries.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Room\Contents\RoomEntries.cui.g.cs">
+      <DependentUpon>RoomEntries.cui</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <Visible>False</Visible>
+    </Compile>
+    <Compile Update="Room\Contents\RoomEntriesViewModel.cs">
+      <DependentUpon>RoomEntries.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Localization\CradleNoelsText.clang.g.cs">
+      <DependentUpon>CradleNoelsText.clang</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <Visible>False</Visible>
+    </Compile>
+    <Compile Update="Room\Map\RoomMap.cui.cs">
+      <DependentUpon>RoomMap.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Room\Map\RoomMap.cui.g.cs">
+      <DependentUpon>RoomMap.cui</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <Visible>False</Visible>
+    </Compile>
+    <Compile Update="Room\Map\RoomMapViewModel.cs">
+      <DependentUpon>RoomMap.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Room\Map\RoomRoute.cui.cs">
+      <DependentUpon>RoomRoute.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Room\Map\RoomRoute.cui.g.cs">
+      <DependentUpon>RoomRoute.cui</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <Visible>False</Visible>
+    </Compile>
+    <Compile Update="Room\Map\RoomRouteViewModel.cs">
+      <DependentUpon>RoomRoute.cui</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Client\JoinRoom.cui">
+      <Generator>CradleCuiGenerator</Generator>
+      <LastGenOutput>JoinRoom.cui.g.cs</LastGenOutput>
+    </None>
+    <None Update="Host\HostConfig.cui">
+      <Generator>CradleCuiGenerator</Generator>
+      <LastGenOutput>HostConfig.cui.g.cs</LastGenOutput>
+    </None>
+    <None Update="Room\Contents\RoomContents.cui">
+      <Generator>CradleCuiGenerator</Generator>
+      <LastGenOutput>RoomContents.cui.g.cs</LastGenOutput>
+    </None>
+    <None Update="Room\Lobby\RoomPanel.cui">
+      <Generator>CradleCuiGenerator</Generator>
+      <LastGenOutput>RoomPanel.cui.g.cs</LastGenOutput>
+    </None>
+    <None Update="Room\Lobby\PlayerProfile.cui">
+      <Generator>CradleCuiGenerator</Generator>
+      <LastGenOutput>PlayerProfile.cui.g.cs</LastGenOutput>
+    </None>
+    <None Update="Room\Contents\RoomEntries.cui">
+      <Generator>CradleCuiGenerator</Generator>
+      <LastGenOutput>RoomEntries.cui.g.cs</LastGenOutput>
+    </None>
+    <None Update="Localization\CradleNoelsText.clang">
+      <Generator>CradleLangGenerator</Generator>
+      <LastGenOutput>CradleNoelsText.clang.g.cs</LastGenOutput>
+    </None>
+    <None Update="Room\Map\RoomMap.cui">
+      <Generator>CradleCuiGenerator</Generator>
+      <LastGenOutput>RoomMap.cui.g.cs</LastGenOutput>
+    </None>
+    <None Update="Room\Map\RoomRoute.cui">
+      <Generator>CradleCuiGenerator</Generator>
+      <LastGenOutput>RoomRoute.cui.g.cs</LastGenOutput>
+    </None>
   </ItemGroup>
 
 </Project>

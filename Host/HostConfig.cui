@@ -1,0 +1,20 @@
+﻿<Window Width="610" Height="380" ViewModel="CradleNoels.Host.HostConfigViewModel" Internal="true" AutoRegister="false">
+  <CanvasBegin Name="Root" Width="550" Height="320" />
+  <Text Name="TitleText" X="20" Y="8" Width="510" Height="32" Size="18" Align="Center" Text="&amp;&amp;cradlenoels_host_title" Color="554C4AFF" />
+  <Separator X="0" Y="54" MarginBefore="0" MarginAfter="0" DrawWidthRate="0.92" Color="554C4A80" />
+
+  <Text Name="PortLabel" X="20" Y="74" Width="220" Height="32" Size="16" Text="&amp;&amp;cradlenoels_host_port" Color="554C4AFF" />
+  <Input Name="PortInput" X="264" Y="74" Width="246" Height="32" MaxLen="5" Min="1" Max="65535" Integer="true" Text="{Binding Port}" NaviDown="PasswordInput" />
+
+  <Text Name="PasswordLabel" X="20" Y="122" Width="220" Height="32" Size="16" Text="&amp;&amp;cradlenoels_host_password" Color="554C4AFF" />
+  <Input Name="PasswordInput" X="264" Y="122" Width="246" Height="32" Text="{Binding Password}" NaviDown="KickPingThresholdInput" />
+
+  <Text Name="KickPingThresholdLabel" X="20" Y="170" Width="220" Height="32" Size="16" Text="&amp;&amp;cradlenoels_host_kick_ping_threshold" Color="554C4AFF" />
+  <Input Name="KickPingThresholdInput" X="264" Y="170" Width="174" Height="32" Min="1" Integer="true" AllocEmpty="false" Text="{Binding KickPingThresholdMs}" NaviDown="CreateButton" />
+  <Text Name="PingUnit" X="472" Y="170" Width="48" Height="32" Size="14" Align="Center" Color="554C4AFF" Text="ms" />
+
+  <Text Name="StatusText" X="20" Y="219" Width="510" Height="30" Size="14" Align="Center" Color="8D302DFF" Text="{Binding Status}" />
+  <Button Name="CreateButton" X="87" Y="271" Width="172" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_host_create" Command="{Binding CreateCommand}" NaviRight="BackButton" />
+  <Button Name="BackButton" X="291" Y="271" Width="172" Height="32" Skin="normal" Text="&amp;&amp;Cancel" Command="{Binding BackCommand}" />
+  <CanvasEnd />
+</Window>

@@ -1,0 +1,43 @@
+﻿<Window Width="908" Height="440" ViewModel="CradleNoels.Room.Contents.RoomEntriesViewModel" Internal="true" AutoRegister="false" OnBuildCompleted="BindPreview">
+  <CanvasBegin Name="Root" Width="848" Height="380" />
+  <Text X="20" Y="8" Width="300" Height="32" Size="18" Text="{Binding Title}" Color="554C4AFF" />
+  <Button X="338" Y="8" Width="170" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_room_disable_all" Visible="{Binding IsToggle}" Command="{Binding DisableAllCommand}" />
+  <Button X="518" Y="8" Width="156" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_room_enable_all" Visible="{Binding IsToggle}" Command="{Binding EnableAllCommand}" />
+  <Button Name="BackButton" X="698" Y="8" Width="130" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_room_back" Command="{Binding BackCommand}" />
+  <Separator X="0" Y="54" MarginBefore="0" MarginAfter="0" DrawWidthRate="1" Color="554C4A80" />
+
+  <Text X="20" Y="76" Width="78" Height="30" Size="14" Text="&amp;&amp;cradlenoels_room_search" Color="554C4AFF" />
+  <Input Name="SearchInput" X="114" Y="76" Width="176" Height="30" ChangedDelayMaxT="1" Text="{Binding Search}" />
+  <PanelBegin Name="CatalogList" X="20" Y="126" Width="288" Height="174" />
+  <ListBegin Items="{Binding PageRows}" />
+  <Button Width="256" Height="28" Skin="normal" Text="{Binding Name}" Command="{Binding SelectCommand, Source=ViewModel}" CommandParameter="{Binding .}" />
+  <LineBreak />
+  <ListEnd />
+  <PanelEnd />
+  <Button X="20" Y="326" Width="72" Height="32" Skin="normal" Text="&lt;" Command="{Binding PrevCommand}" />
+  <Text X="110" Y="326" Width="108" Height="32" Align="Center" Size="14" Text="{Binding PageLabel}" Color="554C4AFF" />
+  <Button X="236" Y="326" Width="72" Height="32" Skin="normal" Text="&gt;" Command="{Binding NextCommand}" />
+  <Button X="518" Y="8" Width="156" Height="32" Skin="normal" Text="{Binding FilterLabel}" Visible="{Binding ShowKindFilter}" Command="{Binding FilterKindCommand}" />
+  <Text X="328" Y="76" Width="1" Height="282" Text="" BackgroundColor="554C4A60" />
+
+  <Image Name="EntryPreview" X="352" Y="76" Width="78" Height="78" />
+  <Text X="450" Y="76" Width="378" Height="30" Size="16" Text="{Binding SelectedName}" Color="554C4AFF" />
+  <Text X="450" Y="124" Width="235" Height="30" Size="13" Text="{Binding SelectedDetail}" Color="554C4AFF" />
+  <Button X="704" Y="124" Width="124" Height="30" Skin="normal" Text="{Binding AddLabel}" Visible="{Binding ShowAdd}" Command="{Binding AddCommand}" />
+  <Button X="704" Y="124" Width="124" Height="30" Skin="normal" Text="&amp;&amp;cradlenoels_room_enable" Visible="{Binding ShowEnable}" Command="{Binding EnableCommand}" />
+  <Text X="352" Y="178" Width="476" Height="1" Text="" BackgroundColor="554C4A60" />
+  <Text X="352" Y="196" Width="338" Height="30" Size="15" Text="{Binding SelectedHeading}" Color="554C4AFF" />
+  <Text X="740" Y="196" Width="88" Height="30" Size="14" Align="Right" Text="{Binding Entries.Count}" Color="554C4ACC" />
+  <PanelBegin Name="ConfiguredList" X="352" Y="245" Width="476" Height="114" Scroll="true" />
+  <ListBegin Items="{Binding Entries}" />
+  <CanvasBegin Name="EntryRow" Width="446" Height="42" />
+  <Text X="4" Y="6" Width="218" Height="28" Size="14" Text="{Binding Name}" Color="554C4AFF" />
+  <Input X="238" Y="6" Width="66" Height="28" Min="1" Integer="true" AllocEmpty="false" ChangedDelayMaxT="1" Text="{Binding Quantity}" Visible="{Binding ShowQuantity, Source=ViewModel}" />
+  <Button X="334" Y="6" Width="108" Height="28" Skin="normal" Text="&amp;&amp;cradlenoels_room_remove" Visible="{Binding ShowQuantity, Source=ViewModel}" Command="{Binding RemoveCommand, Source=ViewModel}" CommandParameter="{Binding .}" />
+  <Button X="334" Y="6" Width="108" Height="28" Skin="normal" Text="&amp;&amp;cradlenoels_room_enable" Visible="{Binding IsToggle, Source=ViewModel}" Command="{Binding RemoveCommand, Source=ViewModel}" CommandParameter="{Binding .}" />
+  <CanvasEnd />
+  <LineBreak />
+  <ListEnd />
+  <PanelEnd />
+  <CanvasEnd />
+</Window>

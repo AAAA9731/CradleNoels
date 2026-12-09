@@ -1,0 +1,54 @@
+<?xml version='1.0' encoding='utf-8'?>
+<encounters>
+  <summoner key="forest_acid_lake" grade="4" enemies="UNI_0" />
+  <summoner key="forest_buibui" grade="3" enemies="GOLEM_0_NM MUSH_0 UNI_0" />
+  <summoner key="forest_cliff_portal" grade="2" enemies="MAGE_0 PUPPY_0" />
+  <summoner key="forest_clocktower" grade="4" enemies="GOLEM_0 SPONGE_0" />
+  <summoner key="forest_coroseum" grade="3" enemies="SLIME_0" />
+  <summoner key="forest_coroseum_frog" grade="4" enemies="FROG_0 GECKO_0 PUPPY_0" />
+  <summoner key="forest_darkpot" grade="3" enemies="MUSH_0 SLIME_0 SNAKE_0" />
+  <summoner key="forest_darkpotu" grade="3" enemies="MAGE_0 SNAKE_0" />
+  <summoner key="forest_debug02" grade="4" enemies="UNI_0" />
+  <summoner key="forest_foxhall" grade="4" enemies="FOX_0 SPONGE_0 UNI_0" />
+  <summoner key="forest_geckoland" grade="3" enemies="GECKO_0 UNI_0" />
+  <summoner key="forest_mush_coroseum" grade="4" enemies="MUSH_0" />
+  <summoner key="forest_mush_narrowroad" grade="3" enemies="GOLEM_0 PUPPY_0 SPONGE_0" />
+  <summoner key="forest_mushpot2" grade="2" enemies="MUSH_0 SLIME_0" />
+  <summoner key="forest_nightacid" grade="3" enemies="GOLEM_0 MAGE_0" />
+  <summoner key="forest_nightlake" grade="4" enemies="MAGE_0 SLIME_0 UNI_0" />
+  <summoner key="forest_nusi_coroseum" grade="5" enemies="BOSS_NUSI_0 GECKO_0_FLW MUSH_0_FLW SLIME_0_FLW" />
+  <summoner key="forest_rwood_column" grade="3" enemies="GECKO_0 MAGE_0 SPONGE_0" />
+  <summoner key="forest_senzyo" grade="2" enemies="SNAKE_0 SNAKE_TUTORIAL" />
+  <summoner key="forest_senzyo2cliff" grade="2" enemies="PUPPY_0 UNI_0" />
+  <summoner key="forest_swamp" grade="2" enemies="GECKO_0 SLIME_0 SPONGE_0" />
+  <summoner key="forest_thorn_cage" grade="1" enemies="MUSH_0 SLIME_0 UNI_0" />
+  <summoner key="forest_tikuwar" grade="2" enemies="MUSH_0 SPONGE_0" />
+  <summoner key="forest_tomato" grade="1" enemies="MAGE_0 SPONGE_0" />
+  <summoner key="forest_toybox" grade="2" enemies="GOLEM_0 GOLEM_0_NM" />
+  <summoner key="forest_toylabo" grade="3" enemies="GECKO_0 GOLEM_0 GOLEM_0_NM SLIME_0" />
+  <summoner key="forest_treecrack" grade="3" enemies="MAGE_0 MUSH_0" />
+  <summoner key="forest_tutorial" grade="1" enemies="SLIME_0 SLIME_TUTORIAL" />
+  <summoner key="forest_wind_senzyo" grade="2" enemies="GECKO_0 GOLEM_0 SLIME_0" />
+  <summoner key="forest_wood_hall" grade="3" enemies="GOLEM_0 MUSH_0 SLIME_0 UNI_0" />
+  <summoner key="forest_wood_right_exit" grade="3" enemies="MUSH_0 PUPPY_0 SLIME_0" />
+  <summoner key="forest_wood_slash" grade="2" enemies="MUSH_0 UNI_0" />
+  <summoner key="mount_busstop" grade="2" enemies="GOLEMTOY_BOW GOLEM_0 PENTAPOD_0 UNI_0" />
+  <summoner key="mount_cannon_senzyo" grade="4" enemies="PENTAPOD_0 PIG_0 PUPPY_0" />
+  <summoner key="mount_cave_honey0" grade="3" enemies="HONEYCOMB_0 LEECH_0 MUSH_0 ROAPER_0" />
+  <summoner key="mount_darkcave" grade="1" enemies="MUSH_0 RAMDA_0" />
+  <summoner key="mount_honey_darkpit" grade="3" enemies="GECKO_0 HONEYCOMB_0 LEECH_0" />
+  <summoner key="mount_honeypit" grade="4" enemies="HONEYCOMB_0 LEECH_0 RAMDA_0 SLIME_0" />
+  <summoner key="mount_junk_senzyo" grade="4" enemies="GOLEMTOY_BOW GOLEMTOY_RM GOLEM_0 RAMDA_0" />
+  <summoner key="mount_mine0" grade="4" enemies="GOLEM_0 GOLEM_0_NM RAMDA_0 ROAPER_0" />
+  <summoner key="mount_mine_1" grade="3" enemies="EMPRESS_0 GOLEM_0_NM PENTAPOD_0_NM" />
+  <summoner key="mount_mine_lt" grade="3" enemies="EMPRESS_0 MUSH_0 UNI_0" />
+  <summoner key="mount_poison_cave" grade="2" enemies="EMPRESS_0 RAMDA_0" />
+  <summoner key="mount_poison_lake" grade="3" enemies="LEECH_0 PENTAPOD_0 UNI_0" />
+  <summoner key="mount_ruinroad" grade="2" enemies="MUSH_0 PIG_0 SLIME_0" />
+  <summoner key="mount_sand_senzyo" grade="4" enemies="LEECHQUEEN_0 LEECH_0 ROAPER_0" />
+  <summoner key="mount_spider_coroseum" grade="5" enemies="BOSS_SPIDER_0 HONEYCOMB_0 LEECH_0 RAMDA_0" />
+  <summoner key="mount_trash_cr" grade="4" enemies="HONEYCOMB_0 PENTAPOD_0 UNI_0" />
+  <summoner key="mount_windtower" grade="3" enemies="MUSH_0 PENTAPOD_0 PUPPY_0 SPONGE_0" />
+  <summoner key="mount_woodslash" grade="4" enemies="LEECH_0 PIG_0" />
+  <summoner key="school_b1_out" grade="5" enemies="PUPPY_EVENT_0" />
+</encounters>

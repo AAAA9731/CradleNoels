@@ -1,0 +1,67 @@
+﻿<Window Width="928" Height="568" ViewModel="CradleNoels.Room.Lobby.RoomViewModel" Internal="true" AutoRegister="false" OnBuildCompleted="BindRoom">
+  <CanvasBegin Name="Root" Width="868" Height="508" />
+  <Text Name="TitleText" X="246" Y="8" Width="376" Height="32" Size="18" Align="Center" Text="&amp;&amp;cradlenoels_room_title" Color="554C4AFF" />
+  <Button Name="LeaveRoomButton" X="678" Y="8" Width="170" Height="32" Skin="normal" Text="{Binding ExitLabel}" Command="{Binding ExitCommand}" />
+  <Separator X="0" Y="54" MarginBefore="0" MarginAfter="0" DrawWidthRate="0.92" Color="554C4A80" />
+
+  <Text Name="PlayersHeading" X="20" Y="74" Width="282" Height="30" Size="16" Text="&amp;&amp;cradlenoels_room_players" Color="554C4AFF" />
+  <Text Name="PlayerCount" X="334" Y="74" Width="68" Height="30" Size="14" Align="Right" Text="{Binding Players.Count}" Color="554C4AFF" />
+  <PanelBegin Name="PlayerList" X="20" Y="120" Width="392" Height="266" Scroll="true" />
+  <ListBegin Items="{Binding Players}" />
+  <CanvasBegin Name="PlayerRow" Width="364" Height="96" />
+  <Text X="6" Y="6" Width="138" Height="30" Size="16" Text="{Binding Name}" Color="554C4AFF" BackgroundColor="FFFFFF01" Radius="3" />
+  <Text X="6" Y="54" Width="152" Height="28" Size="13" Text="{Binding SkinName}" Color="554C4ACC" />
+  <Text X="200" Y="6" Width="54" Height="30" Size="13" Align="Right" Text="{Binding Role}" Color="554C4AFF" />
+  <Button X="268" Y="6" Width="92" Height="30" Skin="normal" Text="&amp;&amp;cradlenoels_room_edit" Visible="{Binding IsLocal}" Command="{Binding EditPlayerCommand, Source=ViewModel}" />
+  <Button X="268" Y="6" Width="92" Height="30" Skin="normal" Text="&amp;&amp;cradlenoels_room_kick" Visible="{Binding CanKick}" Command="{Binding KickCommand, Source=ViewModel}" CommandParameter="{Binding .}" />
+  <Text X="158" Y="6" Width="28" Height="30" Size="17" Align="Center" Text="{Binding Mark}" Color="554C4AFF" />
+  <Button X="204" Y="52" Width="156" Height="30" Skin="normal" Text="{Binding FactionLabel}" Visible="{Binding CanChooseFaction}" Command="{Binding ChooseFactionCommand, Source=ViewModel}" CommandParameter="{Binding .}" />
+  <Text X="204" Y="52" Width="156" Height="30" Size="13" Align="Center" Text="{Binding FactionLabel}" Visible="{Binding ShowFaction}" Color="554C4AFF" />
+  <Separator X="0" Y="94" MarginBefore="0" MarginAfter="0" DrawWidthRate="1" Color="554C4A60" />
+  <CanvasEnd />
+  <LineBreak />
+  <ListEnd />
+  <PanelEnd />
+
+  <Text X="20" Y="406" Width="113" Height="32" Size="14" Text="&amp;&amp;cradlenoels_faction_count" Visible="{Binding Settings.UsesFactions}" Color="554C4AFF" />
+  <Input X="152" Y="406" Width="58" Height="32" Min="2" Integer="true" AllocEmpty="false" ChangedDelayMaxT="1" Text="{Binding Settings.FactionCount}" Visible="{Binding EditFactions}" />
+  <Text X="152" Y="406" Width="68" Height="32" Align="Center" Size="14" Text="{Binding Settings.FactionCount}" Visible="{Binding ViewFactions}" Color="554C4AFF" />
+  <Button X="242" Y="406" Width="170" Height="32" Skin="normal" Text="{Binding Settings.AssignmentLabel}" Visible="{Binding EditFactions}" Command="{Binding CycleAssignmentCommand}" />
+  <Text X="242" Y="406" Width="170" Height="32" Align="Center" Size="14" Text="{Binding Settings.AssignmentLabel}" Visible="{Binding ViewFactions}" Color="554C4AFF" />
+
+  <Text Name="ColumnRule" X="434" Y="74" Width="1" Height="364" Text="" BackgroundColor="554C4A50" />
+  <Text Name="MatchSettingsHeading" X="458" Y="74" Width="390" Height="30" Size="16" Text="&amp;&amp;cradlenoels_room_match_settings" Color="554C4AFF" />
+
+  <Text X="458" Y="120" Width="158" Height="30" Size="14" Text="&amp;&amp;cradlenoels_main_mode" Color="554C4AFF" />
+  <Button X="636" Y="120" Width="212" Height="30" Skin="normal" Text="{Binding Settings.MainModeLabel}" Visible="{Binding CanManage}" Command="{Binding CycleMainModeCommand}" />
+  <Text X="636" Y="120" Width="212" Height="30" Align="Right" Size="14" Text="{Binding Settings.MainModeLabel}" Visible="{Binding ReadOnly}" Color="554C4AFF" />
+
+  <Text X="458" Y="160" Width="158" Height="30" Size="14" Text="&amp;&amp;cradlenoels_route_mode" Color="554C4AFF" />
+  <Button X="636" Y="160" Width="212" Height="30" Skin="normal" Text="{Binding Settings.ModeLabel}" Visible="{Binding CanManage}" Command="{Binding CycleModeCommand}" />
+  <Text Name="RoundsLabel" X="458" Y="200" Width="120" Height="30" Size="14" Text="&amp;&amp;cradlenoels_room_rounds" Color="554C4AFF" />
+  <Input Name="RoundsInput" X="597" Y="200" Width="70" Height="30" Min="1" Integer="true" AllocEmpty="false" ChangedDelayMaxT="1" Text="{Binding Settings.Rounds}" Visible="{Binding EditRounds}" />
+  <Text X="597" Y="200" Width="80" Height="30" Size="14" Align="Center" Text="{Binding Settings.RoundCount}" Visible="{Binding DisplayRounds}" Color="554C4AFF" />
+  <Button X="696" Y="200" Width="138" Height="30" Skin="normal" Text="{Binding RoundsButtonLabel}" Command="{Binding EditRouteCommand}" />
+
+  <Text Name="InitialDangerLabel" X="458" Y="240" Width="248" Height="30" Size="14" Text="&amp;&amp;cradlenoels_room_initial_danger" Color="554C4AFF" />
+  <Input Name="InitialDangerInput" X="734" Y="240" Width="104" Height="30" Min="0" Integer="true" AllocEmpty="false" ChangedDelayMaxT="1" Text="{Binding Settings.InitialDanger}" Visible="{Binding CanManage}" />
+  <Button Name="UnlockDangerCapButton" X="458" Y="276" Width="390" Height="30" Skin="checkbox" Text="&amp;&amp;cradlenoels_room_unlock_danger_cap" Checked="{Binding Settings.UnlockDangerCap}" Visible="{Binding CanManage}" />
+
+  <Text Name="ContentsHint" X="458" Y="312" Width="390" Height="22" Size="12" Text="&amp;&amp;cradlenoels_room_contents_hint" Color="554C4ACC" />
+  <Button Name="EditItemsButton" X="458" Y="350" Width="190" Height="30" Skin="normal" Text="{Binding Settings.ItemsLabel}" Command="{Binding EditLoadoutCommand}" />
+  <Button Name="EditPluginsButton" X="658" Y="350" Width="190" Height="30" Skin="normal" Text="{Binding Settings.PluginsLabel}" Command="{Binding EditPluginsCommand}" />
+  <Button Name="EditSkillsButton" X="458" Y="386" Width="190" Height="30" Skin="normal" Text="{Binding Settings.SkillsLabel}" Command="{Binding EditSkillsCommand}" />
+  <Button Name="EditMagicButton" X="658" Y="386" Width="190" Height="30" Skin="normal" Text="{Binding Settings.MagicLabel}" Command="{Binding EditMagicCommand}" />
+  <Text X="458" Y="422" Width="158" Height="32" Size="14" Text="&amp;&amp;cradlenoels_multiplayer_enemy_title" Visible="{Binding Settings.UsesEnemies}" Color="554C4AFF" />
+  <Button X="636" Y="422" Width="212" Height="32" Skin="normal" Text="{Binding Settings.SpawnLabel}" Visible="{Binding EditSpawns}" Command="{Binding CycleSpawnCommand}" />
+
+  <Text X="636" Y="160" Width="212" Height="30" Align="Right" Size="14" Text="{Binding Settings.ModeLabel}" Visible="{Binding ReadOnly}" Color="554C4AFF" />
+  <Text X="734" Y="240" Width="114" Height="30" Align="Right" Size="14" Text="{Binding Settings.InitialDanger}" Visible="{Binding ReadOnly}" Color="554C4AFF" />
+  <Text X="458" Y="276" Width="390" Height="30" Size="14" Text="{Binding Settings.CapDisplay}" Visible="{Binding ReadOnly}" Color="554C4AFF" />
+  <Text X="636" Y="422" Width="212" Height="32" Align="Right" Size="14" Text="{Binding Settings.SpawnLabel}" Visible="{Binding ViewSpawns}" Color="554C4AFF" />
+
+  <Separator X="0" Y="462" MarginBefore="0" MarginAfter="0" DrawWidthRate="0.92" Color="554C4A80" />
+  <Text X="20" Y="474" Width="280" Height="30" Size="13" Text="{Binding ConfigStatus}" Color="8D302DFF" />
+  <Button Name="RoomAction" X="324" Y="474" Width="220" Height="30" Skin="normal" Text="{Binding ActionLabel}" Command="{Binding ActionCommand}" />
+  <CanvasEnd />
+</Window>
