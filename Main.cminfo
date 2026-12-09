@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mod info: Id, version, name, dependencies, ... Only this file in the project root is used; do not delete or rename it. -->
+<Mod Id="aaaa.cradlenoels" Version="1.0.0">
+  <Name>CradleNoels</Name>
+  <Author>Alon_</Author>
+  <Description>Multiplayer for Alice in Cradle.</Description>
+  <GameVersion>0.30i</GameVersion>
+</Mod>

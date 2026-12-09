@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    CradleNoels: multiplayer for Alice in Cradle, as a CradleLoader mod.
+    Mod info (Id, version, game version) is in Main.cminfo; game references, .cmod packing and deployment are in
+    CradleMod.targets (unchanged from the CradleToolkit project template).
+
+    dotnet build -p:CradleModDeploy=true      build, pack and deploy to the game's Mods\
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>CradleNoels</AssemblyName>
+    <RootNamespace>CradleNoels</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!-- Local working folders are not part of the project. -->
+  <ItemGroup>
+    <Compile Remove=".work\**;.tmp\**;.claude\**" />
+    <None Remove=".work\**;.tmp\**;.claude\**" />
+  </ItemGroup>
+
+  <!-- Libraries the game does not have; they are packed into the package's Assemblies\. -->
+  <ItemGroup>
+    <PackageReference Include="LiteNetLib" Version="0.9.5.2" />
+    <PackageReference Include="protobuf-net" Version="3.1.33" />
+    <PackageReference Include="Krafs.Publicizer" Version="2.3.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!--
+    Which libraries ship. CradleLoader loads and scans every dll in Assemblies\, so every dll in the package must load on the game's Mono:
+    - protobuf-net 3.1, not 2.4: 2.4.9's netstandard2.0 build references System.Reflection.Emit.ILGeneration and friends, which the
+      game does not have, and pulls old System.* packages (System.Linq, System.Xml.*, ...) that do not load either. protobuf-net 3.1
+      targets netstandard2.1 (Emit comes from netstandard).
+    - System.Collections.Immutable 1.7.1 (protobuf-net.Core) needs System.Memory 4.0.1.1, the version CradleLoader already ships in
+      BepInEx\plugins\CradleLoader\libs together with System.Buffers and System.Runtime.CompilerServices.Unsafe, so those are not packed.
+  -->
+  <Target Name="CradleNoelsShippedLibraries" AfterTargets="ResolveLockFileCopyLocalFiles">
+    <ItemGroup>
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)"
+                               Condition="'%(Filename)' != 'LiteNetLib' And '%(Filename)' != 'protobuf-net' And '%(Filename)' != 'protobuf-net.Core' And '%(Filename)' != 'System.Collections.Immutable'" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Harmony transpilers use System.Reflection.Emit types. The game's BepInEx\core\0Harmony.dll is built against mscorlib, whose
+    netstandard2.1 facade does not forward those types (CS7069), so compile against the same HarmonyX version from NuGet
+    (2.10.2, the one BepInEx in the game ships; CradleLoader uses it too). At run time the game's copy is used; nothing is packed.
+    The template's 0Harmony reference is removed after the import below.
+  -->
+  <ItemGroup>
+    <PackageReference Include="HarmonyX" Version="2.10.2" IncludeAssets="compile" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Game assemblies whose non-public members are used. -->
+  <ItemGroup>
+    <Publicize Include="Assembly-CSharp" />
+    <Publicize Include="unsafeAssem" />
+    <Publicize Include="ttr" />
+  </ItemGroup>
+
+  <!-- Publicizer generates IgnoresAccessChecksToAttribute; MonoMod.Utils (via HarmonyX) already ships one, so drop the generated copy (same as CradleLoader). -->
+  <Target Name="DropDuplicateIgnoresAccessChecksTo" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Compile Remove="@(Compile)" Condition="'%(Filename)' == 'IgnoresAccessChecksToAttribute'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Game assemblies beyond the ones CradleMod.targets references. -->
+  <ItemGroup>
+    <Reference Include="ttr" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\ttr.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- Resources under Res\ are packed as-is into the package's Res\. -->
+  <ItemGroup>
+    <Folder Include="Res\" />
+  </ItemGroup>
+
+  <Import Project="CradleMod.targets" />
+
+  <ItemGroup>
+    <Reference Remove="0Harmony" />
+  </ItemGroup>
+
+</Project>
