@@ -147,6 +147,9 @@ internal static class MatchLoadout
         var slot = NelItem.GetById(NelItem.enhancer_slot_key);
         int missing = allowed.Sum(item => ENHA.Get(item).cost) - precious.getCount(slot);
         if (missing > 0) game.IMNG.getItem(slot, missing, 0, false);
+        // The rules can change between two simulated battles: what is off now may still be fitted from before.
+        foreach (var info in off.Select(key => NelItem.GetById(key, true)).Where(item => item != null).Select(enhancers.getInfo))
+            info?.changeGradeForPrecious(info.top_grade & 1);
         foreach (var item in allowed)
         {
             if (enhancers.getCount(item) == 0) game.IMNG.getItem(item, 1, 0, false);

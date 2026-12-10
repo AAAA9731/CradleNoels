@@ -304,8 +304,12 @@ namespace CradleNoels.Title
             session = null;
             started.RulesUpdated -= RefreshGuestViews;
             MatchFlow.Begin(started, previousRunInBackground);
-            MatchFlow.PrepareNewGame();
-            title.changeState(SceneTitleTemp.STATE.START_GAME);
+            if (MatchFlow.Active)
+            {
+                MatchFlow.PrepareNewGame();
+                title.changeState(SceneTitleTemp.STATE.START_GAME);
+            }
+            else if (title.state != SceneTitleTemp.STATE.TOP) title.changeState(SceneTitleTemp.STATE.TOP);
             if (pageRuntime != null) ClosePage();
         }
 

@@ -69,7 +69,7 @@ internal static class MatchFlow
     internal static bool CanTarget(int id) => round?.CanAttack(id) == true;
     internal static bool Spectating => round?.Spectator == true;
     internal static bool IsSpectator(PR pr) => pr is ShadowNoel puppet ? round?.IsOut(puppet.ID) == true : Spectating && pr == ShadowNoels.LocalPlayer;
-    private static bool transitionRequested, leaveRequested;
+    private static bool transitionRequested, leaveRequested, abandonWorld;
 
     private static void RequestTransition()
     {
@@ -102,13 +102,20 @@ internal static class MatchFlow
         CLAPI.Game.Callbacks.WorldStarted += (_, _) =>
         {
             MatchDriver.Ensure();
-            if (Active) worldStarted = true;
+            if (!matchWorld) return;
+            worldStarted = true;
+            // The match ended while this world was still loading, when there was no game to leave yet.
+            if (!Active) abandonWorld = true;
         };
         // Back at the title screen the match is over, however it ended.
         CLAPI.Game.Callbacks.WorldEnded += (_, _) =>
         {
-            if (!worldStarted) return;
-            if (Active) Stop("the world ended");
+            if (Active)
+            {
+                if (!worldStarted) return;
+                Stop("the world ended");
+            }
+            abandonWorld = false;
             matchWorld = false;
         };
     }
@@ -119,7 +126,7 @@ internal static class MatchFlow
         Stop("a new match began");
         MatchDriver.Ensure();
         session = started;
-        transitionRequested = false;
+        transitionRequested = leaveRequested = abandonWorld = false;
         matchWorld = true;
         incomingHits.Clear();
         shownDamage.Clear();
@@ -172,6 +179,12 @@ internal static class MatchFlow
         session.DamageReceived += OnDamage;
         session.MagicReceived += OnMagic;
         Plugin.Logger.LogInfo($"Match begins: {(room.IsHost ? "host" : "client")}, {room.Players.Count} players, battlefield {field?.MapKey ?? "none"}.");
+        // Opponents can leave between two rounds, while nothing here is watching the roster.
+        if (session.RoundIndex > 0 && field?.Simulation != true && !HasOpponents())
+        {
+            EndMatch("no opponents are left", Localization.CradleNoelsText.cradlenoels_match_no_opponents);
+            matchWorld = false;
+        }
     }
 
     /// <summary>Resets the game state for a new game; it then starts in the battlefield's map instead of the opening (see <see cref="ApplyFirstMap"/>).</summary>
@@ -455,6 +468,12 @@ internal static class MatchFlow
             string notice = pendingExit;
             pendingExit = null;
             ExitToTitle(notice);
+            return;
+        }
+        if (abandonWorld)
+        {
+            abandonWorld = false;
+            ExitToTitle(titleNotice);
             return;
         }
         if (session == null) return;

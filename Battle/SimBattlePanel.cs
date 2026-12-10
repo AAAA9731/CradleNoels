@@ -67,6 +67,8 @@ internal static class SimBattlePanel
         SimBattle.Creator = null;
         Placing = ReturnPending = mapInputOff = entering = false;
         placed = null;
+        // A confirm dialog outlives the world, and its button would act on whichever match came next.
+        dialog?.Close();
         dialog = null;
         hiddenRows.Clear();
     }

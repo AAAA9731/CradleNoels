@@ -357,6 +357,11 @@ internal sealed partial class RoomSession : IDisposable
                 default: throw new InvalidDataException();
             }
         }
+        // Game and UI code runs inside the handlers: its failures are not the sender's, who stays connected.
+        catch (Exception e) when (e is NullReferenceException or UnityEngine.MissingReferenceException)
+        {
+            Plugin.Logger?.LogError($"Handling room data: {e}");
+        }
         catch (Exception e)
         {
             Plugin.Logger?.LogDebug("Invalid room data: " + e.Message);
@@ -721,7 +726,7 @@ internal sealed partial class RoomSession : IDisposable
         if (!members.TryGetValue(peer, out var player)) return;
         members.Remove(peer);
         arriving.Remove(peer);
-        if (members.Count == 0 && !Room.Settings.IsSimulation && (Room.Started || History.Count > 0)) End = RoomEnd.Closed;
+        if (members.Count == 0 && !Room.Settings.IsSimulation && Room.Started) End = RoomEnd.Closed;
         pendingResult.Remove(peer);
         introduced.Remove(player.Id);
         PublishChat(ChatKind.Left, player);

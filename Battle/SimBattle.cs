@@ -45,6 +45,8 @@ internal static class SimBattle
     private static readonly Dictionary<int, SimPoint> factionPoints = new();
     private static readonly Dictionary<int, SimPoint> playerPoints = new();
     private static int receivedRevision = -1;
+    // The room the personal spawns belong to: player ids start over in a new one.
+    private static string pointsRoom;
     // Kept across matches: the file the host confirmed last is selected again in the file list.
     private static int lastIndex = -1;
     private static bool selectedLast;
@@ -70,6 +72,11 @@ internal static class SimBattle
     internal static void Begin(RoomSession started)
     {
         session = started;
+        if (started.Room.IsHost && started.RoomId != pointsRoom)
+        {
+            playerPoints.Clear();
+            pointsRoom = started.RoomId;
+        }
         applying = applied = opened = false;
         area = default;
         lp = null;
@@ -132,6 +139,13 @@ internal static class SimBattle
         seed = file.rand_seed != 0 ? file.rand_seed ^ 3413251945u : X.xors();
         fileStart = StartOf(file);
         int index = files == null ? -1 : files.IndexOf(file);
+        // Spawns are offsets inside one map: another file starts without them.
+        if (index < 0 || index != lastIndex)
+        {
+            defaultPoint = null;
+            factionPoints.Clear();
+            playerPoints.Clear();
+        }
         if (index >= 0) lastIndex = index;
         byte[] bytes = Serialize(file);
         if (files != null) SimStore.Save(files.Select(Serialize).ToList());

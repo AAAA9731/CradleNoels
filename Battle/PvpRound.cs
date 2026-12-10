@@ -131,10 +131,9 @@ internal sealed class PvpRound : IDisposable
                 MakeGhost(ghost);
                 UpdateWorld(ghost);
             }
-            if (state == LifeState.Alive && reported)
+            if (state == LifeState.Alive && reported && ShadowNoels.LocalPlayer is PRNoel pr)
             {
                 reported = false;
-                var pr = ShadowNoels.LocalPlayer;
                 Recover(pr, Math.Min(50, pr.maxhp));
                 pr.changeState(PR.STATE.NORMAL);
                 pr.SpSetPose("stand");
