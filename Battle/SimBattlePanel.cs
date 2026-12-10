@@ -68,7 +68,9 @@ internal static class SimBattlePanel
         Placing = ReturnPending = mapInputOff = entering = false;
         placed = null;
         // A confirm dialog outlives the world, and its button would act on whichever match came next.
-        dialog?.Close();
+        // Closing gives the focus back to a window that may be gone, and the match's teardown must still finish.
+        try { dialog?.Close(); }
+        catch (System.Exception ex) { Plugin.Logger.LogDebug("Closing the dialog: " + ex.Message); }
         dialog = null;
         hiddenRows.Clear();
     }

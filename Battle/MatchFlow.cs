@@ -182,7 +182,10 @@ internal static class MatchFlow
         // Opponents can leave between two rounds, while nothing here is watching the roster.
         if (session.RoundIndex > 0 && field?.Simulation != true && !HasOpponents())
         {
-            EndMatch("no opponents are left", Localization.CradleNoelsText.cradlenoels_match_no_opponents);
+            // Still on the title screen: there is no game to leave, only the reason to show.
+            Stop("no opponents are left");
+            titleNotice = Localization.CradleNoelsText.cradlenoels_match_no_opponents;
+            titleNoticeFrames = 0;
             matchWorld = false;
         }
     }
