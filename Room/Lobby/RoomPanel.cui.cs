@@ -6,6 +6,7 @@ partial class ROOMPANEL
 {
     private void BindRoom(UiBoxDesigner designer)
     {
+        designer.positionD(-157f, 0f);
         CradleNoels.Title.TitleFlow.RestoreRoomDimming(designer);
         // Each generated PlayerRow begins with its native nickname label.
         for (int i = 0; i < ViewModel.Players.Count; i++)

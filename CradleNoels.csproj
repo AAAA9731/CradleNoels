@@ -57,6 +57,7 @@
   <!-- Game assemblies beyond the ones CradleMod.targets references. -->
   <ItemGroup>
     <Reference Include="ttr" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\ttr.dll" Private="false" />
+    <Reference Include="Unity.InputSystem" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\Unity.InputSystem.dll" Private="false" />
   </ItemGroup>
 
   <ItemGroup>

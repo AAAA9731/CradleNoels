@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -28,6 +28,7 @@ internal sealed class MatchConfiguration
     public int FactionCount { get; set; }
     public RotationMode RoundOrder { get; set; }
     public EnemySpawnMode SpawnMode { get; set; }
+    public bool OnlyLocalEnemyTargets { get; set; } = true;
     public int Rounds { get; set; }
     public bool UnlockDangerCap { get; set; }
     public int InitialDanger { get; set; }
@@ -61,6 +62,7 @@ internal sealed class MatchConfiguration
         public string Battlefield { get; set; }
         public bool UseNative { get; set; }
         public Entry[] Enemies { get; set; }
+        public int Weather { get; set; }
     }
 
     internal static byte[] Encode(RoomMatchSettings s)
@@ -68,7 +70,7 @@ internal sealed class MatchConfiguration
         var config = new MatchConfiguration
         {
             Version = 1, Seed = s.NextMatchSeed, MainMode = s.MainMode, Assignment = s.Assignment,
-            FactionCount = s.FactionCount, RoundOrder = s.Mode, SpawnMode = s.SpawnMode, Rounds = s.Rounds,
+            FactionCount = s.FactionCount, RoundOrder = s.Mode, SpawnMode = s.SpawnMode, Rounds = s.Rounds, OnlyLocalEnemyTargets = s.OnlyLocalEnemyTargets,
             InitialDanger = s.InitialDanger, UnlockDangerCap = s.UnlockDangerCap,
             MinStrength = s.MinStrength, MaxStrength = s.MaxStrength, Randomness = s.Randomness,
             Loadout = s.Loadout.Select(Entry.From).ToArray(),
@@ -78,7 +80,7 @@ internal sealed class MatchConfiguration
             Sequence = s.Sequence.Select(slot => new Round
             {
                 Battlefield = slot.Battlefield.ImagePath, UseNative = slot.Encounter.UseNative,
-                Enemies = slot.Encounter.Enemies.Select(Entry.From).ToArray()
+                Enemies = slot.Encounter.Enemies.Select(Entry.From).ToArray(), Weather = MapWeather.Mask(slot.Encounter.Weather)
             }).ToArray()
         };
         return Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(config, Formatting.Indented, JsonSettings));
@@ -120,6 +122,7 @@ internal sealed class MatchConfiguration
             if (string.IsNullOrEmpty(round?.Battlefield)) throw new InvalidDataException("Missing battlefield.");
             var slot = new RoomRoundSlot(catalog.Map(round.Battlefield));
             slot.Encounter.UseNative = round.UseNative;
+            MapWeather.RestoreList(round.Weather, slot.Encounter, catalog);
             foreach (var entry in Resolve(round.Enemies, catalog, RoomCategory.Enemies)) slot.Encounter.Enemies.Add(entry);
             slots.Add(slot);
         }
@@ -130,6 +133,7 @@ internal sealed class MatchConfiguration
         target.FactionCount = FactionCount;
         target.Mode = RoundOrder;
         target.SpawnMode = SpawnMode;
+        target.OnlyLocalEnemyTargets = OnlyLocalEnemyTargets;
         target.Rounds = Rounds;
         target.UnlockDangerCap = UnlockDangerCap;
         target.InitialDanger = InitialDanger;

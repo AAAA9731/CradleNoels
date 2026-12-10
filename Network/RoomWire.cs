@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -7,9 +7,85 @@ using LiteNetLib.Utils;
 
 namespace CradleNoels.Network;
 
-// Pose, Loaded, Begin and Hit are the in-match messages: Pose is a sequenced (unreliable) state stream, the others are reliable.
-internal enum RoomMessage : byte { Welcome, Roster, Settings, Profile, Ready, NextFaction, Start, Pose, Loaded, Begin, Hit }
+// Everything from Pose on is an in-match message: Pose is a sequenced (unreliable) state stream, the others are reliable.
+internal enum RoomMessage : byte { Welcome, Roster, Settings, Profile, Ready, NextFaction, Start, Pose, Loaded, Begin, Hit, Damage, Magic, Clock, Knockout, RescueDone, Life, Result, ResultAck, Chat, Continue, Score, AppliedHit, Advance, Enemy, EnemyImpact, EncounterClear, EnemyShot, EnemyEffect }
 internal enum RoomEnd : byte { None, Lost, Kicked, Password, Ping, Started, Version, Closed }
+
+/// <summary>One hit on a player as the attacker's machine computed it: the damage and what decides how the victim is thrown.</summary>
+internal struct HitInfo
+{
+    public int Hp, Mp;
+    /// <summary>The attack's throw velocity, already turned away from the attacker, and how likely it knocks the victim off their feet.</summary>
+    public float BurstX, BurstY, Huttobi, HuttobiThresh;
+    /// <summary>Signed distance the victim is pushed back on top of that.</summary>
+    public float Push;
+    /// <summary>Where the attack touched, in map cells; both machines are on the same map.</summary>
+    public float X, Y;
+    internal XX.MGATTR Attribute;
+    internal m2d.NDMG DamageType;
+    internal float ShieldRatio;
+    internal bool Parryable, IgnoreInvincibility;
+    internal int InvincibilityFrames;
+    internal KeyValuePair<m2d.SER, float>[] StatusDamage;
+
+    internal void Write(NetDataWriter w)
+    {
+        w.Put(Damage(Hp));
+        w.Put(Damage(Mp));
+        w.Put(BurstX);
+        w.Put(BurstY);
+        w.Put(Huttobi);
+        w.Put(HuttobiThresh);
+        w.Put(Push);
+        w.Put(X);
+        w.Put(Y); w.Put((uint)Attribute); w.Put((uint)DamageType); w.Put(ShieldRatio);
+        w.Put(Parryable); w.Put(IgnoreInvincibility); w.Put(InvincibilityFrames);
+        w.Put((byte)(StatusDamage?.Length ?? 0));
+        if (StatusDamage != null) foreach (var item in StatusDamage) { w.Put((byte)item.Key); w.Put(item.Value); }
+    }
+
+    internal static HitInfo Read(NetDataReader r)
+    {
+        var hit = new HitInfo
+        {
+            Hp = Damage(r.GetShort()), Mp = Damage(r.GetShort()),
+            BurstX = Bounded(r.GetFloat(), 5f), BurstY = Bounded(r.GetFloat(), 5f),
+            Huttobi = Bounded(r.GetFloat(), 1000f), HuttobiThresh = Bounded(r.GetFloat(), 5f),
+            Push = Bounded(r.GetFloat(), 10f),
+            X = Bounded(r.GetFloat(), 100000f), Y = Bounded(r.GetFloat(), 100000f),
+            Attribute = (XX.MGATTR)r.GetUInt(), DamageType = (m2d.NDMG)r.GetUInt(), ShieldRatio = Bounded(r.GetFloat(), 100f),
+            Parryable = r.GetBool(), IgnoreInvincibility = r.GetBool(), InvincibilityFrames = Math.Max(0, Math.Min(r.GetInt(), 3600))
+        };
+        int count = r.GetByte();
+        if (count > (int)m2d.SER.__MAX || hit.DamageType > m2d.NDMG._FIRE_PROTECTED_WATERSHARD) throw new InvalidDataException();
+        if (count > 0) hit.StatusDamage = new KeyValuePair<m2d.SER, float>[count];
+        for (int i = 0; i < count; i++)
+        {
+            var status = (m2d.SER)r.GetByte();
+            if (status >= m2d.SER.__MAX) throw new InvalidDataException();
+            hit.StatusDamage[i] = new(status, MagicEvent.Value(r));
+        }
+        return hit;
+    }
+
+    internal nel.NelAttackInfo Attack()
+    {
+        var atk = new nel.NelAttackInfo { attr = Attribute, ndmg = DamageType, hpdmg0 = Hp, mpdmg0 = Mp,
+            burst_vx = BurstX, burst_vy = BurstY, huttobi_ratio = Huttobi, _burst_huttobi_thresh = HuttobiThresh,
+            fix_damage = true, parryable = Parryable, shield_break_ratio = ShieldRatio,
+            ignore_nodamage_time = IgnoreInvincibility, nodamage_time = InvincibilityFrames };
+        if (StatusDamage?.Length > 0)
+        {
+            atk.SerDmg = new XX.FlagCounter<m2d.SER>();
+            foreach (var item in StatusDamage) atk.SerDmg.Add(item.Key, item.Value);
+        }
+        atk.CenterXy(X, Y, 0f);
+        return atk;
+    }
+
+    internal static short Damage(int value) => (short)Math.Max(0, Math.Min(9999, value));
+    private static float Bounded(float value, float limit) => float.IsNaN(value) ? 0f : Math.Max(-limit, Math.Min(limit, value));
+}
 
 internal sealed class RoomWireCatalog
 {
@@ -38,7 +114,7 @@ internal sealed class RoomWireCatalog
 
 internal static class RoomWire
 {
-    internal const string Protocol = "CradleNoels/lobby/6";
+    internal const string Protocol = "CradleNoels/lobby/17";
 
     internal static void WriteSettings(NetDataWriter w, RoomMatchSettings s)
     {
@@ -50,6 +126,7 @@ internal static class RoomWire
         w.Put(s.FactionCount);
         w.Put((byte)s.Mode);
         w.Put((byte)s.SpawnMode);
+        w.Put(s.OnlyLocalEnemyTargets);
         w.Put(s.Rounds);
         w.Put(s.UnlockDangerCap);
         w.Put(s.InitialDanger);
@@ -66,6 +143,7 @@ internal static class RoomWire
             w.Put(slot.Battlefield.ImagePath);
             w.Put(slot.Encounter.UseNative);
             WriteEntries(w, slot.Encounter.Enemies);
+            w.Put((byte)MapWeather.Mask(slot.Encounter.Weather));
         }
     }
 
@@ -88,7 +166,7 @@ internal static class RoomWire
         {
             Version = 1, Seed = reader.GetInt(), MainMode = (GameMode)reader.GetByte(),
             Assignment = (FactionAssignment)reader.GetByte(), FactionCount = reader.GetInt(),
-            RoundOrder = (RotationMode)reader.GetByte(), SpawnMode = (EnemySpawnMode)reader.GetByte(),
+            RoundOrder = (RotationMode)reader.GetByte(), SpawnMode = (EnemySpawnMode)reader.GetByte(), OnlyLocalEnemyTargets = reader.GetBool(),
             Rounds = reader.GetInt(), UnlockDangerCap = reader.GetBool(), InitialDanger = reader.GetInt(),
             MinStrength = reader.GetByte(), MaxStrength = reader.GetByte(), Randomness = reader.GetByte(),
             Loadout = ReadEntries(reader),
@@ -101,7 +179,7 @@ internal static class RoomWire
         {
             config.Sequence[i] = new MatchConfiguration.Round
             {
-                Battlefield = reader.GetString(), UseNative = reader.GetBool(), Enemies = ReadEntries(reader)
+                Battlefield = reader.GetString(), UseNative = reader.GetBool(), Enemies = ReadEntries(reader), Weather = reader.GetByte()
             };
         }
         CheckEnd(reader);

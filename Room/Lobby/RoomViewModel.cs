@@ -33,9 +33,12 @@ internal sealed class RoomViewModel : CuiViewModel
             GameMode.PvE => GameMode.PvPvE,
             _ => GameMode.PvP
         }, () => CanManage);
-        CycleAssignmentCommand = new CuiCommand(() => Settings.Assignment =
-            Settings.Assignment == FactionAssignment.PlayerChoice ? FactionAssignment.Random : FactionAssignment.PlayerChoice,
-            () => EditFactions);
+        CycleAssignmentCommand = new CuiCommand(() => Settings.Assignment = Settings.Assignment switch
+        {
+            FactionAssignment.PlayerChoice => FactionAssignment.Random,
+            FactionAssignment.Random => FactionAssignment.FreeForAll,
+            _ => FactionAssignment.PlayerChoice
+        }, () => EditAssignment);
         ChooseFactionCommand = new CuiCommand<RoomPlayer>(_ => NextFactionRequested?.Invoke(),
             p => p == LocalPlayer && LocalPlayer.CanChooseFaction);
         CycleModeCommand = new CuiCommand(() => Settings.Mode = Settings.Mode switch
@@ -68,7 +71,7 @@ internal sealed class RoomViewModel : CuiViewModel
         }, () => !Started && (IsHost ? AllReady : !pendingReady.HasValue));
         Settings.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(Settings.MainMode) || e.PropertyName == nameof(Settings.Assignment))
+            if (e.PropertyName == nameof(Settings.MainMode) || e.PropertyName == nameof(Settings.Assignment) || e.PropertyName == nameof(Settings.SpawnMode))
                 RefreshRuleControls();
             if (e.PropertyName == nameof(Settings.RoundCount))
             {
@@ -89,10 +92,14 @@ internal sealed class RoomViewModel : CuiViewModel
     public bool IsHost { get; }
     public bool CanManage => IsHost && !Started;
     public bool ReadOnly => !CanManage;
+    public bool EditAssignment => CanManage && Settings.HasPlayerCombat;
+    public bool ViewAssignment => ReadOnly && Settings.HasPlayerCombat;
     public bool EditFactions => CanManage && Settings.UsesFactions;
     public bool ViewFactions => ReadOnly && Settings.UsesFactions;
     public bool EditSpawns => CanManage && Settings.UsesEnemies;
     public bool ViewSpawns => ReadOnly && Settings.UsesEnemies;
+    public bool EditLocalTargets => EditSpawns && Settings.SpawnMode != EnemySpawnMode.StarterOnly;
+    public bool ViewLocalTargets => ViewSpawns && Settings.SpawnMode != EnemySpawnMode.StarterOnly;
     public bool EditRounds => CanManage && Settings.UsesRoundInput;
     public bool DisplayRounds => !EditRounds;
     internal bool AllReady => Players.Count >= 2 && Settings.RoundCount > 0 && Players.All(p => p.IsHost || p.Ready);
@@ -128,10 +135,13 @@ internal sealed class RoomViewModel : CuiViewModel
     private void RefreshRuleControls()
     {
         foreach (var player in Players) RefreshFactionControl(player);
+        OnPropertyChanged(nameof(EditAssignment));
+        OnPropertyChanged(nameof(ViewAssignment));
         OnPropertyChanged(nameof(EditFactions));
         OnPropertyChanged(nameof(ViewFactions));
         OnPropertyChanged(nameof(EditSpawns));
         OnPropertyChanged(nameof(ViewSpawns));
+        OnPropertyChanged(nameof(EditLocalTargets)); OnPropertyChanged(nameof(ViewLocalTargets));
         CycleAssignmentCommand.RaiseCanExecuteChanged();
         ChooseFactionCommand.RaiseCanExecuteChanged();
         CycleSpawnCommand.RaiseCanExecuteChanged();
@@ -145,9 +155,9 @@ internal sealed class RoomViewModel : CuiViewModel
         ActionCommand.RaiseCanExecuteChanged();
     }
 
-    internal void MarkStarted()
+    internal void MarkStarted(bool value = true)
     {
-        if (!Set(ref started, true, nameof(Started))) return;
+        if (!Set(ref started, value, nameof(Started))) return;
         pendingReady = null;
         OnPropertyChanged(nameof(CanManage));
         OnPropertyChanged(nameof(ReadOnly));
@@ -268,7 +278,8 @@ internal sealed class RoomPlayer : CuiViewModel
         get => ready;
         internal set { if (Set(ref ready, value)) OnPropertyChanged(nameof(Mark)); }
     }
-    public string Mark => IsHost ? "★" : Ready ? "√" : "";
+    internal const string ReadyMark = "√";
+    public string Mark => IsHost ? "★" : Ready ? ReadyMark : "";
     public int SkinIndex
     {
         get => skinIndex;

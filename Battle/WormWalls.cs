@@ -2,6 +2,7 @@
 using m2d;
 using nel;
 using XX;
+using UnityEngine;
 
 namespace CradleNoels.Battle;
 
@@ -34,10 +35,22 @@ internal static class WormWalls
     /// <summary>Forgets a wall whose map is closing.</summary>
     internal static void Forget(NelChipWormHead wall) => Walls.Remove(wall);
 
+    // Worm heads form one rectangle across several chips, including cells outside the head tile.
+    private static Rect Bounds(NelChipWormHead wall) =>
+        Rect.MinMaxRect(wall.mcld_left, wall.mcld_top, wall.mcld_right, wall.mcld_bottom);
+
+    internal static List<Rect> BoundsOn(Map2d map)
+    {
+        var result = new List<Rect>();
+        foreach (var wall in Walls)
+            if (wall.Mp == map && wall.mclms > 0) result.Add(Bounds(wall));
+        return result;
+    }
+
     /// <summary>Hurts the local player while it touches a wall. Called every frame by the match driver.</summary>
     internal static void Tick()
     {
-        if (Walls.Count == 0) return;
+        if (!MatchFlow.PlayerPlaced || Walls.Count == 0) return;
         var pr = ShadowNoels.LocalPlayer;
         if (pr == null || pr.destructed || !pr.is_alive) return;
         var m2d = M2DBase.Instance as NelM2DBase;
@@ -45,9 +58,10 @@ internal static class WormWalls
         foreach (var wall in Walls)
         {
             if (wall.Mp != pr.Mp) continue;
-            if (pr.mright <= wall.mcld_left + 0.1f || pr.mleft >= wall.mcld_right - 0.1f) continue;
-            if (pr.mbottom <= wall.mcld_top + 0.1f || pr.mtop >= wall.mcld_bottom - 0.1f) continue;
-            var hazard = m2d.MDMGCon.Create(MAPDMG.SPIKE, wall.mcld_left, wall.mcld_top, wall.mcld_right - wall.mcld_left, wall.mcld_bottom - wall.mcld_top);
+            var bounds = Bounds(wall);
+            if (pr.mright <= bounds.xMin + 0.1f || pr.mleft >= bounds.xMax - 0.1f) continue;
+            if (pr.mbottom <= bounds.yMin + 0.1f || pr.mtop >= bounds.yMax - 0.1f) continue;
+            var hazard = m2d.MDMGCon.Create(MAPDMG.SPIKE, bounds.x, bounds.y, bounds.width, bounds.height);
             if (hazard == null) return;
             var attack = hazard.GetAtk(null, pr, out float efx, out float efy);
             if (attack != null) pr.applyDamageFromMap(hazard, attack, efx, efy);

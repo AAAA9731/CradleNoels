@@ -45,6 +45,7 @@ internal sealed class RoomRouteViewModel : CuiViewModel, IBattlefieldPreview
         AddCommand = new CuiCommand(() => TitleFlow.RequestRoundMap(true), () => EditCustom);
         MapCommand = new CuiCommand(() => TitleFlow.RequestRoundMap(false), () => CanEdit && Slot != null);
         EnemiesCommand = new CuiCommand(TitleFlow.RequestEnemies, () => settings.UsesEnemies && Slot != null && !Slot.Encounter.UseNative);
+        WeatherCommand = new CuiCommand(TitleFlow.RequestWeather, () => Slot != null);
         ToggleEnemiesCommand = new CuiCommand(() =>
         {
             Slot.Encounter.UseNative = !Slot.Encounter.UseNative;
@@ -151,6 +152,8 @@ internal sealed class RoomRouteViewModel : CuiViewModel, IBattlefieldPreview
     public CuiCommand MapCommand { get; }
     public CuiCommand ToggleEnemiesCommand { get; }
     public CuiCommand EnemiesCommand { get; }
+    public CuiCommand WeatherCommand { get; }
+    public string WeatherSummary => Slot == null ? "" : Slot.Encounter.Weather.Count == 0 ? XX.TX.Get("Weather_normal") : string.Join(" · ", Slot.Encounter.Weather.Select(e => e.Name));
     public CuiCommand MoveLeftCommand { get; }
     public CuiCommand MoveRightCommand { get; }
     public CuiCommand RemoveCommand { get; }
@@ -222,6 +225,8 @@ internal sealed class RoomRouteViewModel : CuiViewModel, IBattlefieldPreview
         OnPropertyChanged(nameof(Location));
         OnPropertyChanged(nameof(EnemyMode));
         OnPropertyChanged(nameof(EnemySummary));
+        OnPropertyChanged(nameof(WeatherSummary));
+        WeatherCommand.RaiseCanExecuteChanged();
         EnemiesCommand.RaiseCanExecuteChanged();
         ToggleEnemiesCommand.RaiseCanExecuteChanged();
         PreviewChanged?.Invoke();

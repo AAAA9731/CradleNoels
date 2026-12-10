@@ -7,7 +7,7 @@ using CradleNoels.Localization;
 namespace CradleNoels.Room
 {
     internal enum GameMode { PvP, PvE, PvPvE }
-    internal enum FactionAssignment { PlayerChoice, Random }
+    internal enum FactionAssignment { PlayerChoice, Random, FreeForAll }
 
     internal sealed class RoomMatchSettings : CuiViewModel
     {
@@ -34,25 +34,37 @@ namespace CradleNoels.Room
             {
                 if (!Set(ref mainMode, value)) return;
                 OnPropertyChanged(nameof(MainModeLabel));
+                OnPropertyChanged(nameof(HasPlayerCombat));
                 OnPropertyChanged(nameof(UsesFactions));
                 OnPropertyChanged(nameof(UsesEnemies));
             }
         }
 
         public string MainModeLabel => MainMode.ToString();
-        public bool UsesFactions => MainMode != GameMode.PvE;
+        public bool HasPlayerCombat => MainMode != GameMode.PvE;
+        internal bool FreeForAll => HasPlayerCombat && Assignment == FactionAssignment.FreeForAll;
+        public bool UsesFactions => HasPlayerCombat && !FreeForAll;
         public bool UsesEnemies => MainMode != GameMode.PvP;
         internal bool AreOpponents(int firstFaction, int secondFaction) =>
-            UsesFactions && firstFaction > 0 && secondFaction > 0 && firstFaction != secondFaction;
+            HasPlayerCombat && firstFaction > 0 && secondFaction > 0 && firstFaction != secondFaction;
 
         internal FactionAssignment Assignment
         {
             get => assignment;
-            set { if (Set(ref assignment, value)) OnPropertyChanged(nameof(AssignmentLabel)); }
+            set
+            {
+                if (!Set(ref assignment, value)) return;
+                OnPropertyChanged(nameof(AssignmentLabel));
+                OnPropertyChanged(nameof(UsesFactions));
+            }
         }
 
-        public string AssignmentLabel => Assignment == FactionAssignment.PlayerChoice
-            ? CradleNoelsText.cradlenoels_faction_choice : CradleNoelsText.cradlenoels_faction_random;
+        public string AssignmentLabel => Assignment switch
+        {
+            FactionAssignment.Random => CradleNoelsText.cradlenoels_faction_random,
+            FactionAssignment.FreeForAll => CradleNoelsText.cradlenoels_ffa,
+            _ => CradleNoelsText.cradlenoels_faction_choice
+        };
 
         public int FactionCount
         {
@@ -62,6 +74,15 @@ namespace CradleNoels.Room
 
         private int rounds = 8;
         private RotationMode mode;
+        private bool onlyLocalEnemyTargets = true;
+        public bool OnlyLocalEnemyTargets
+        {
+            get => onlyLocalEnemyTargets;
+            set { if (Set(ref onlyLocalEnemyTargets, value)) OnPropertyChanged(nameof(LocalTargetsDisplay)); }
+        }
+
+        public string LocalTargetsDisplay => (onlyLocalEnemyTargets ? "☑ " : "☐ ") + CradleNoelsText.cradlenoels_localtargets;
+
         private EnemySpawnMode spawnMode;
         private int minStrength = 1;
         private int maxStrength = 4;
@@ -208,17 +229,19 @@ namespace CradleNoels.Room
         // Appended: the wire format carries the numeric value, so the earlier ones must not move.
         Plugin,
         Skill,
-        Magic
+        Magic,
+        Weather
     }
 
     /// <summary>The content lists a room can edit. Items carry a count; plugins, skills and magic are disabled lists.</summary>
-    internal enum RoomCategory { Items, Enemies, Plugins, Skills, Magic }
+    internal enum RoomCategory { Items, Enemies, Plugins, Skills, Magic, Weather }
 
     internal static class RoomCategories
     {
         internal static RoomCategory Of(RoomEntryKind kind) => kind switch
         {
             RoomEntryKind.Enemy => RoomCategory.Enemies,
+            RoomEntryKind.Weather => RoomCategory.Weather,
             RoomEntryKind.Plugin => RoomCategory.Plugins,
             RoomEntryKind.Skill => RoomCategory.Skills,
             RoomEntryKind.Magic => RoomCategory.Magic,
@@ -233,6 +256,7 @@ namespace CradleNoels.Room
         internal static string Title(this RoomCategory category) => category switch
         {
             RoomCategory.Enemies => CradleNoelsText.cradlenoels_room_enemies,
+            RoomCategory.Weather => CradleNoelsText.cradlenoels_weather,
             RoomCategory.Plugins => CLAPI.Localization.Text("&&GameMenu_Category_Title_enhancer"),
             RoomCategory.Skills => CLAPI.Localization.Text("&&GameMenu_Category_Title_skill"),
             RoomCategory.Magic => CLAPI.Localization.Text("&&GameMenu_Category_Title_magic"),

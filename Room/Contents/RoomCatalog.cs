@@ -64,6 +64,14 @@ internal static class RoomCatalog
         switch (category)
         {
             case RoomCategory.Enemies: ReadEnemies(rows); break;
+            case RoomCategory.Weather:
+                foreach (WeatherItem.WEATHER w in Enum.GetValues(typeof(WeatherItem.WEATHER)))
+                {
+                    if (w == WeatherItem.WEATHER.NORMAL || w == WeatherItem.WEATHER._MAX) continue;
+                    string key = w.ToString();
+                    rows[key] = new RoomCatalogEntry(key, TX.Get("Weather_" + key.ToLowerInvariant()), RoomEntryKind.Weather) { DetailText = "" };
+                }
+                break;
             case RoomCategory.Items: ReadItems(rows, false); break;
             case RoomCategory.Plugins: ReadItems(rows, true); break;
             case RoomCategory.Skills: ReadSkills(rows); break;
@@ -136,7 +144,7 @@ internal static class RoomCatalog
 
     // The vanilla skill menu lists these five tabs. Map, treasure map and difficulty skills have other
     // categories, and always-on skills have no switch, so neither belongs in an enable list.
-    private const SkillManager.SKILL_CTG SkillTabs = SkillManager.SKILL_CTG.PUNCH | SkillManager.SKILL_CTG.MAGIC
+    internal const SkillManager.SKILL_CTG SkillTabs = SkillManager.SKILL_CTG.PUNCH | SkillManager.SKILL_CTG.MAGIC
         | SkillManager.SKILL_CTG.GUARD | SkillManager.SKILL_CTG.HP | SkillManager.SKILL_CTG.MP;
 
     private static void ReadSkills(Dictionary<string, RoomCatalogEntry> rows)

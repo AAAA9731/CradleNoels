@@ -63,7 +63,8 @@ internal sealed class RoomEntriesViewModel : CuiViewModel
     public string Title => category.Title();
     // Plugins, skills and magic list what is switched off, so they have no quantity.
     public bool IsToggle => category.IsToggle();
-    public bool ShowQuantity => !IsToggle;
+    public bool ShowQuantity => !IsToggle && category != RoomCategory.Weather;
+    public bool ShowRemove => !IsToggle;
     public string AddLabel => IsToggle ? CradleNoelsText.cradlenoels_room_disable : CradleNoelsText.cradlenoels_room_add;
     // The highlighted entry gets Disable or Enable depending on whether it is already in the disabled list.
     public bool ShowEnable => IsToggle && Selected != null && Find(Selected) != null;
@@ -137,8 +138,16 @@ internal sealed class RoomEntriesViewModel : CuiViewModel
     private void Add()
     {
         var existing = Find(Selected);
-        if (existing == null) Entries.Add(new RoomConfigEntry(Selected));
-        else if (!IsToggle && existing.Quantity < int.MaxValue) existing.Quantity++;
+        if (existing == null)
+        {
+            if (category == RoomCategory.Weather)
+            {
+                var added = System.Enum.Parse<nel.WeatherItem.WEATHER>(Selected.Key);
+                foreach (var other in Entries.Where(e => MapWeather.Conflict(added, System.Enum.Parse<nel.WeatherItem.WEATHER>(e.Key))).ToArray()) Entries.Remove(other);
+            }
+            Entries.Add(new RoomConfigEntry(Selected));
+        }
+        else if (ShowQuantity && existing.Quantity < int.MaxValue) existing.Quantity++;
         RefreshSelectedState();
     }
 

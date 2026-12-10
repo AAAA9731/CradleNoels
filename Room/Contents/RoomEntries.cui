@@ -33,7 +33,7 @@
   <CanvasBegin Name="EntryRow" Width="446" Height="42" />
   <Text X="4" Y="6" Width="218" Height="28" Size="14" Text="{Binding Name}" Color="554C4AFF" />
   <Input X="238" Y="6" Width="66" Height="28" Min="1" Integer="true" AllocEmpty="false" ChangedDelayMaxT="1" Text="{Binding Quantity}" Visible="{Binding ShowQuantity, Source=ViewModel}" />
-  <Button X="334" Y="6" Width="108" Height="28" Skin="normal" Text="&amp;&amp;cradlenoels_room_remove" Visible="{Binding ShowQuantity, Source=ViewModel}" Command="{Binding RemoveCommand, Source=ViewModel}" CommandParameter="{Binding .}" />
+  <Button X="334" Y="6" Width="108" Height="28" Skin="normal" Text="&amp;&amp;cradlenoels_room_remove" Visible="{Binding ShowRemove, Source=ViewModel}" Command="{Binding RemoveCommand, Source=ViewModel}" CommandParameter="{Binding .}" />
   <Button X="334" Y="6" Width="108" Height="28" Skin="normal" Text="&amp;&amp;cradlenoels_room_enable" Visible="{Binding IsToggle, Source=ViewModel}" Command="{Binding RemoveCommand, Source=ViewModel}" CommandParameter="{Binding .}" />
   <CanvasEnd />
   <LineBreak />

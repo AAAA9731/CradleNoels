@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using CradleLoader;
 using CradleLoader.DevConsole;
+using CradleNoels.Network;
 using CradleNoels.Shadow;
 using evt;
 using m2d;
@@ -33,20 +34,52 @@ internal static class MatchFlow
     private static bool previousRunInBackground;
     private static Phase phase;
     private static RoomBattlefield field;
+    private static int weatherMask = -1;
     private static BattleArena arena;
     private static UiMgmTimer timer;
-    private static bool worldStarted, placed, reported, warnedEvent;
+    private static bool worldStarted, placed, reported, warnedEvent, equipped;
     private static int framesInWorld, framesSincePlaced, framesWrongMap;
-    private static float nextPose, countdownEnd;
+    private static float nextPose;
+    private static NoelSnapshot lastPose;
+    private static ulong lastStatusBits;
     private static (int countdown, int round)? pendingBegin;
     private static bool matchWorld;
     private static string pendingExit, titleNotice;
     private static int titleNoticeFrames;
-    private static readonly System.Collections.Generic.Queue<(int from, int hp, int mp)> incomingHits = new();
-    private static readonly System.Collections.Generic.Dictionary<int, float> lastHitSent = new();
+    private static readonly System.Collections.Generic.Queue<(int from, HitInfo hit)> incomingHits = new();
+    private static readonly System.Collections.Generic.Queue<(int id, int hp, int mp, int style)> shownDamage = new();
+    private static readonly System.Collections.Generic.Queue<(int id, MagicEvent step)> shownMagic = new();
+    private static readonly System.Collections.Generic.Dictionary<(int target, NelAttackInfo attack), float> lastHitSent = new();
     private const float HitInterval = 0.2f;
+    private const int EquipFrames = 10;
 
+    private static PvpRound round;
+    private static int fightAt, endsAt;
+    internal static BattleRound CurrentRound { get; private set; }
     internal static bool Active => session != null;
+    internal static RoomSession BattleChat => session;
+    internal static bool Fighting => phase == Phase.Fight;
+    internal static bool PlayerPlaced => Active && placed;
+    internal static bool Settled => round?.Finished == true;
+    internal static bool LocalDown => round?.LocalDown == true;
+    internal static bool CanTarget(int id) => round?.CanAttack(id) == true;
+    internal static bool Spectating => round?.Spectator == true;
+    internal static bool IsSpectator(PR pr) => pr is ShadowNoel puppet ? round?.IsOut(puppet.ID) == true : Spectating && pr == ShadowNoels.LocalPlayer;
+    private static bool transitionRequested;
+
+    private static void RequestTransition()
+    {
+        transitionRequested = true;
+        ResultOverlay.BeginClose();
+    }
+
+    private static void Transition()
+    {
+        var room = session;
+        Stop("round completed", keepRoom: true);
+        TitleFlow.QueueReturn(room, previousRunInBackground);
+        ExitToTitle(null);
+    }
 
     /// <summary>
     /// True from the start of a match until its world is left, also after the match itself has ended (everyone left): the world is
@@ -82,21 +115,30 @@ internal static class MatchFlow
         Stop("a new match began");
         MatchDriver.Ensure();
         session = started;
+        transitionRequested = false;
         matchWorld = true;
         incomingHits.Clear();
+        shownDamage.Clear();
+        shownMagic.Clear();
+        MagicWatch.Reset();
         lastHitSent.Clear();
         previousRunInBackground = restoreRunInBackground;
         phase = Phase.Loading;
-        worldStarted = placed = reported = warnedEvent = false;
+        worldStarted = placed = reported = warnedEvent = equipped = false;
         framesInWorld = framesSincePlaced = framesWrongMap = 0;
         pendingBegin = null;
         nextPose = 0f;
+        lastPose = null;
 
         var room = session.Room;
         var settings = room.Settings;
         try
         {
-            field = settings.PreviewRotation(RoomBattlefield.Load()).RoundAt(0).Map;
+            var selected = CurrentRound = settings.PreviewRotation(RoomBattlefield.Load()).RoundAt(session.RoundIndex);
+            session.CurrentScore.Map = selected.Map.Name;
+            session.CurrentScore.MapKey = selected.Map.MapKey;
+            field = selected.Map;
+            weatherMask = selected.Weather;
             arena = new BattleArena(field.Bounds);
         }
         catch (Exception ex)
@@ -111,12 +153,18 @@ internal static class MatchFlow
         ShadowNoels.Active = true;
         ShadowNoels.ShowFactions = settings.UsesFactions;
         ShadowNoels.LocalProfile = ProfileOf(room.LocalPlayer);
-        ShadowNoels.AreOpponents = (a, b) => settings.MainMode != GameMode.PvE && (!settings.UsesFactions || a != b);
+        ShadowNoels.AreOpponents = settings.AreOpponents;
         foreach (var player in room.Players.Where(p => !p.IsLocal)) ShadowNoels.Add(player.Id, ProfileOf(player));
         room.Players.CollectionChanged += PlayersChanged;
         session.PoseReceived += ShadowNoels.Receive;
         session.BeginReceived += OnBegin;
+        session.ClockReceived += MatchClock.Grant;
+        round = new PvpRound(session);
+        EnemySync.Bind(session);
+        session.RoundTransition += RequestTransition;
         session.HitReceived += OnHit;
+        session.DamageReceived += OnDamage;
+        session.MagicReceived += OnMagic;
         Plugin.Logger.LogInfo($"Match begins: {(room.IsHost ? "host" : "client")}, {room.Players.Count} players, battlefield {field?.MapKey ?? "none"}.");
     }
 
@@ -176,7 +224,7 @@ internal static class MatchFlow
     }
 
     /// <summary>Ends the match. The world stays as it is (see <see cref="InMatchWorld"/>).</summary>
-    internal static void Stop(string reason)
+    internal static void Stop(string reason, bool keepRoom = false)
     {
         if (session == null) return;
         Plugin.Logger.LogInfo("Match stopped: " + reason);
@@ -186,8 +234,19 @@ internal static class MatchFlow
         if (ending.Room != null) ending.Room.Players.CollectionChanged -= PlayersChanged;
         ending.PoseReceived -= ShadowNoels.Receive;
         ending.BeginReceived -= OnBegin;
+        ending.ClockReceived -= MatchClock.Grant;
+        MatchClock.Stop();
+        MapWeather.Clear();
+        EnemySync.Clear();
+        weatherMask = -1;
+        round?.Dispose();
+        round = null;
         ending.HitReceived -= OnHit;
-        ending.Dispose();
+        ending.DamageReceived -= OnDamage;
+        ending.MagicReceived -= OnMagic;
+        ending.RoundTransition -= RequestTransition;
+        if (!keepRoom) ending.Dispose();
+        CurrentRound = null;
         CloseTimer();
         arena?.Unbind();
         arena = null;
@@ -195,7 +254,7 @@ internal static class MatchFlow
         ShadowNoels.Clear();
         ShadowNoels.Active = false;
         ShadowNoels.ShowFactions = false;
-        UnityEngine.Application.runInBackground = previousRunInBackground;
+        if (!keepRoom) UnityEngine.Application.runInBackground = previousRunInBackground;
     }
 
     /// <summary>The countdown timer is only the lead-in; once the fight begins it is taken off the screen.</summary>
@@ -222,14 +281,15 @@ internal static class MatchFlow
         {
             foreach (RoomPlayer p in e.OldItems)
             {
+                EnemySync.Forget(p.Id);
+                round?.Remove(p.Id);
                 ShadowNoels.Remove(p.Id);
                 if (p.IsLocal) continue;
                 someoneLeft = true;
-                Notify(string.Format(Localization.CradleNoelsText.cradlenoels_match_player_left, p.Nickname));
             }
         }
         if (e.NewItems != null) foreach (RoomPlayer p in e.NewItems.OfType<RoomPlayer>().Where(p => !p.IsLocal)) ShadowNoels.Add(p.Id, ProfileOf(p));
-        if (someoneLeft && !HasOpponents())
+        if (someoneLeft && !session.HostLeftAlone && !Settled && !(Fighting && round != null) && !HasOpponents())
             EndMatch("no opponents are left", Localization.CradleNoelsText.cradlenoels_match_no_opponents);
     }
 
@@ -242,44 +302,102 @@ internal static class MatchFlow
         return room.Settings.MainMode == GameMode.PvE || others.Any(p => ShadowNoels.AreOpponents(room.LocalPlayer.Faction, p.Faction));
     }
 
-    private static void Notify(string text)
+    internal static void Notify(string text)
     {
-        Plugin.Logger.LogInfo(text);
+        if (string.IsNullOrWhiteSpace(text)) return;
+        if (session != null) { session.AddNotice(text); return; }
         try { UILog.Instance.AddAlert(text); }
         catch (Exception ex) { Plugin.Logger.LogDebug("Showing a notice: " + ex.Message); }
     }
 
     /// <summary>Called when the local player's attack lands on a remote player's puppet: that player's own machine decides what the hit does.</summary>
-    internal static bool ReportHit(int target, int hp, int mp)
+    internal static bool ReportHit(int target, NelAttackInfo attack, HitInfo hit)
     {
-        if (session == null || (hp <= 0 && mp <= 0)) return false;
-        float now = Time.unscaledTime;
-        if (lastHitSent.TryGetValue(target, out float last) && now - last < HitInterval) return false;
-        lastHitSent[target] = now;
-        session.SendHit(target, hp, mp);
+        if (session == null || !Fighting || Settled || LocalDown || round?.CanAttack(target) == false ||
+            (hit.Hp <= 0 && hit.Mp <= 0 && hit.StatusDamage?.Length is not > 0)) return false;
+        // One attack can touch a puppet on many frames in a row; separate attacks, like each water shard, all count.
+        float now = MatchClock.Frame / (float)MatchClock.Hz;
+        if (lastHitSent.TryGetValue((target, attack), out float last) && now - last < HitInterval) return false;
+        lastHitSent[(target, attack)] = now;
+        session.SendHit(target, hit);
         return true;
     }
 
-    private static void OnHit(int from, int hp, int mp) => incomingHits.Enqueue((from, hp, mp));
+    /// <summary>Reads a landed attack while the game has it aimed at this victim: its throw direction and strength are only set then.</summary>
+    internal static HitInfo DescribeHit(NelAttackInfo attack, M2Mover attacker, M2Mover victim)
+    {
+        float push = 0f;
+        if (attack.knockback_len > 0f && attack.knockback_ratio_t > 0f)
+        {
+            float side = attack.burst_vx != 0f ? Math.Sign(attack.burst_vx) : victim.x >= attacker.x ? 1f : -1f;
+            // The game splits a push between both sides by weight, and two players weigh the same.
+            float share = attack.knockback_ratio_p <= 0f ? 1f : attack.knockback_ratio_t / (attack.knockback_ratio_p + attack.knockback_ratio_t);
+            push = side * attack.knockback_len * share;
+        }
+        return new HitInfo
+        {
+            Hp = attack._hpdmg, Mp = attack._mpdmg, Attribute = attack.attr, DamageType = attack.ndmg,
+            ShieldRatio = attack.shield_break_ratio, Parryable = attack.parryable, IgnoreInvincibility = attack.ignore_nodamage_time,
+            InvincibilityFrames = attack.nodamage_time, StatusDamage = attack.SerDmg?.OItem.ToArray(),
+            BurstX = attack.burst_vx, BurstY = attack.burst_vy,
+            Huttobi = attack.huttobi_ratio, HuttobiThresh = attack._burst_huttobi_thresh,
+            Push = push, X = attack.hit_x, Y = attack.hit_y
+        };
+    }
+
+    internal static void ReceiveEnemyHit(HitInfo hit) => incomingHits.Enqueue((-1, hit));
+    private static void OnHit(int from, HitInfo hit) => incomingHits.Enqueue((from, hit));
+
+    private static void OnDamage(int id, int hp, int mp, int style) => shownDamage.Enqueue((id, hp, mp, style));
+
+    private static void OnMagic(int id, MagicEvent step) => shownMagic.Enqueue((id, step));
+
+    /// <summary>A number popped up on the local player; the others show it on the puppet.</summary>
+    internal static void ReportDamage(int hp, int mp, M2DmgCounterItem.DC style)
+    {
+        if (session == null || !placed || (hp == 0 && mp == 0 && style != M2DmgCounterItem.DC.GUARD)) return;
+        session.SendDamage(hp, mp, (int)style);
+    }
+
+    private static ShadowNoel PuppetOf(int id) =>
+        ShadowNoels.Instances.TryGetValue(id, out var other) && other.Noel != null && !other.Noel.destructed ? other.Noel : null;
+
+    // Repeats on the puppets what the other players reported. A player who is not in this map has no puppet, and nothing to show.
+    private static void ReplayOthers()
+    {
+        while (shownDamage.Count > 0)
+        {
+            var (id, hp, mp, style) = shownDamage.Dequeue();
+            PuppetOf(id)?.ShowHit(hp, mp, (M2DmgCounterItem.DC)style);
+        }
+        int waiting = shownMagic.Count;
+        while (waiting-- > 0)
+        {
+            var (id, step) = shownMagic.Dequeue();
+            var puppet = PuppetOf(id);
+            if (puppet == null || step.Tick > MatchClock.Frame)
+            {
+                if (ShadowNoels.Instances.ContainsKey(id)) shownMagic.Enqueue((id, step));
+                continue;
+            }
+            try { MagicReplay.Apply(puppet, step); }
+            catch (Exception ex) { Plugin.Logger.LogWarning($"Repeating the magic of player {id} ({step}): {ex}"); }
+        }
+    }
 
     private static void ApplyHits(PRNoel local)
     {
         while (incomingHits.Count > 0)
         {
-            var (from, hp, mp) = incomingHits.Dequeue();
-            var attack = new NelAttackInfo
-            {
-                attr = MGATTR.NORMAL,
-                ndmg = NDMG.DEFAULT,
-                hpdmg0 = hp,
-                mpdmg0 = mp,
-                fix_damage = true,
-                parryable = false,
-                shield_break_ratio = 1f,
-                ignore_nodamage_time = true,
-                nodamage_time = 20
-            };
+            var (from, hit) = incomingHits.Dequeue();
+            if (LocalDown || local.hp <= 0 || Settled) continue;
+            var attack = hit.Attack();
+            int before = local.hp;
             local.DMG.applyDamage(attack, true);
+            if (from >= 0 && local.hp < before) session.AppliedHit(from, local.hp <= 0);
+            // A push is separate from the damage: the game adds it right after, unless the damage code declined it.
+            if (hit.Push != 0f && attack._apply_knockback_current && local.canApplyKnockBack())
+                local.addKnockbackVelocity(hit.Push / 22f * 1.35f, attack, local);
         }
     }
 
@@ -320,13 +438,26 @@ internal static class MatchFlow
         }
         if (session == null) return;
         session.Poll();
-        if (session.End != RoomEnd.None)
+        if (session == null) return;
+        if (session.HostLeftAlone)
+        {
+            Stop("last guest left");
+            ExitToTitle(null);
+            return;
+        }
+        if (transitionRequested)
+        {
+            if (ResultOverlay.CloseComplete) Transition();
+            return;
+        }
+        if (session.End != RoomEnd.None && round?.AwaitingFinalFrame != true)
         {
             EndMatch("the room connection ended: " + session.End, session.End == RoomEnd.Closed
                 ? Localization.CradleNoelsText.cradlenoels_match_host_closed : Localization.CradleNoelsText.cradlenoels_match_connection_lost);
             return;
         }
 
+        if (Settled) return;
         var local = ShadowNoels.LocalPlayer;
         if (local == null || local.destructed || local.Mp == null)
         {
@@ -335,8 +466,8 @@ internal static class MatchFlow
             return;
         }
         framesInWorld++;
-        if (phase == Phase.Fight) ApplyHits(local);
-        else incomingHits.Clear();
+        if (!Fighting) incomingHits.Clear();
+        ReplayOthers();
 
         if (field != null && local.Mp.key != field.MapKey)
         {
@@ -349,50 +480,100 @@ internal static class MatchFlow
             return;
         }
         framesWrongMap = 0;
+        if (field != null) MapWeather.Apply(local.NM2D.NightCon, weatherMask);
 
-        if (!placed && arena != null) Place(local);
+        if (!placed && arena != null)
+        {
+            if (!local.Mp.point_prepared || local.Mp.need_init_action || local.Mp.need_reentry_flag) return;
+            Place(local);
+            if (!placed) return;
+        }
         else if (!placed) placed = true;
         framesSincePlaced++;
+        if (!equipped && placed && framesSincePlaced >= EquipFrames)
+        {
+            equipped = true;
+            MatchLoadout.Apply(session.Room.Settings, local);
+        }
 
         if (arena != null)
         {
             arena.Bind(local.Mp);
-            arena.Tick(local, Time.unscaledDeltaTime);
+            if (!MatchClock.Running) arena.Tick(local, Time.unscaledDeltaTime);
         }
-        SendPose(local);
+        if (!MatchClock.Running)
+        {
+            SendPose(local);
+            MagicWatch.Poll(local);
+        }
+        while (MagicWatch.TryTake(out var step)) session.SendMagic(step);
         Advance();
+    }
+
+    internal static void AfterWorldFrame()
+    {
+        var local = ShadowNoels.LocalPlayer;
+        if (local == null || Settled) return;
+        MagicWatch.Poll(local);
+        SendPose(local);
+        if (!LocalDown) WormWalls.Tick();
+        arena?.Tick(local, 1f / MatchClock.Hz);
+        if (phase == Phase.Countdown) Advance();
+        if (!Fighting) return;
+        EnemySync.Tick(local);
+        ApplyHits(local);
+        round?.Step(local);
+        if (session.Room.IsHost && MatchClock.Frame >= endsAt && !session.Sealed)
+            session.PublishResult(RoundScore.TimedOut);
     }
 
     private static void Place(PRNoel local)
     {
         var room = session.Room;
-        var plan = SpawnPlan.For(field, room.Settings, room.Players.ToList(), room.LocalPlayer.Id, local.Mp);
+        var plan = SpawnPlan.For(field, room.Settings, room.Players.ToList(), room.LocalPlayer.Id, local.Mp, out int excluded);
         Vector2 spawn;
         if (plan.HasValue)
         {
-            spawn = plan.Value;
+            spawn = plan.Value.Position;
+            arena.Enclose(plan.Value.Area);
             local.setTo(spawn.x, spawn.y);
             local.Phy?.killSpeedForce(true, true, true, true, true);
         }
         else
         {
-            // No floor in the battlefield: stay where the game put the player rather than guess a place that may be outside the map.
             local.getPosition(out float x, out float y);
             spawn = new Vector2(x, y);
+            var standing = new Vector2(x, local.mbottom - SpawnPlan.StandingOffset);
+            if (excluded > 0 || SpawnPlan.NearWorm(standing, WormWalls.BoundsOn(local.Mp)))
+            {
+                session.LogRoom($"No safe ground on map {field.MapKey}. Excluded {excluded} spawn candidates near worm walls.");
+                EndMatch("no safe spawn away from worm walls", Localization.CradleNoelsText.cradlenoels_no_safe_spawn);
+                return;
+            }
+            // A map without a detected floor may still have a safe native entry point.
             Plugin.Logger.LogWarning($"No floor found in the battlefield {field.MapKey}; the player stays at {x:0.0},{y:0.0}.");
         }
-        arena.Enclose(spawn);
         placed = true;
         framesSincePlaced = 0;
-        Plugin.Logger.LogInfo($"Placed at {spawn.x:0.0},{spawn.y:0.0} in {local.Mp.key}; area {arena.Current}.");
+        session.LogRoom($"Map {local.Mp.key}: spawn ({spawn.x:0.0},{spawn.y:0.0}), staging area {arena.Current}, spawn candidates excluded near worm walls: {excluded}.");
     }
 
     private static void SendPose(PRNoel local)
     {
-        if (Time.unscaledTime < nextPose) return;
-        nextPose = Time.unscaledTime + PoseInterval;
+        if (!MatchClock.Running)
+        {
+            if (Time.unscaledTime < nextPose) return;
+            nextPose = Time.unscaledTime + PoseInterval;
+        }
+        ulong statusBits = local.Ser.get_bits();
+        if (MatchClock.Running && MatchClock.Frame % 3 != 0 && lastPose != null &&
+            lastPose.State == (int)local.state && lastPose.Pose == local.Anm.pose_title && lastPose.AnimationFrame == local.Anm.cframe &&
+            lastPose.ShieldState == (int)local.Skill.ShE.Shield.stt && lastPose.ChantCompleted == local.Skill.magic_chant_completed && lastStatusBits == statusBits) return;
         var snapshot = NoelSnapshot.Capture(local);
-        if (snapshot != null) session.SendPose(snapshot);
+        if (snapshot == null) return;
+        session.SendPose(snapshot);
+        lastPose = snapshot;
+        lastStatusBits = statusBits;
     }
 
     private static void Advance()
@@ -426,10 +607,11 @@ internal static class MatchFlow
                 }
                 break;
             case Phase.Countdown:
-                if (timer != null ? timer.isMainGame() : Time.unscaledTime >= countdownEnd)
+                if (MatchClock.Frame >= fightAt)
                 {
                     phase = Phase.Fight;
                     arena?.Expand();
+                    EnemySync.OpenEncounter(ShadowNoels.LocalPlayer);
                     CloseTimer();
                     Plugin.Logger.LogInfo("The fight begins.");
                 }
@@ -441,6 +623,9 @@ internal static class MatchFlow
     {
         pendingBegin = null;
         phase = Phase.Countdown;
+        fightAt = countdown * MatchClock.Hz;
+        endsAt = fightAt + round * MatchClock.Hz;
+        MatchClock.Start(session);
         Plugin.Logger.LogInfo($"Countdown {countdown} s, round {round} s.");
         try
         {
@@ -452,7 +637,6 @@ internal static class MatchFlow
             // The timer is only the display; the fight starts after the same delay without it.
             Plugin.Logger.LogWarning("Starting the countdown timer: " + ex.Message);
             timer = null;
-            countdownEnd = Time.unscaledTime + countdown;
         }
     }
 }

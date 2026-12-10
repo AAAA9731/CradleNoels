@@ -26,8 +26,8 @@
   <Text X="20" Y="406" Width="113" Height="32" Size="14" Text="&amp;&amp;cradlenoels_faction_count" Visible="{Binding Settings.UsesFactions}" Color="554C4AFF" />
   <Input X="152" Y="406" Width="58" Height="32" Min="2" Integer="true" AllocEmpty="false" ChangedDelayMaxT="1" Text="{Binding Settings.FactionCount}" Visible="{Binding EditFactions}" />
   <Text X="152" Y="406" Width="68" Height="32" Align="Center" Size="14" Text="{Binding Settings.FactionCount}" Visible="{Binding ViewFactions}" Color="554C4AFF" />
-  <Button X="242" Y="406" Width="170" Height="32" Skin="normal" Text="{Binding Settings.AssignmentLabel}" Visible="{Binding EditFactions}" Command="{Binding CycleAssignmentCommand}" />
-  <Text X="242" Y="406" Width="170" Height="32" Align="Center" Size="14" Text="{Binding Settings.AssignmentLabel}" Visible="{Binding ViewFactions}" Color="554C4AFF" />
+  <Button X="242" Y="406" Width="170" Height="32" Skin="normal" Text="{Binding Settings.AssignmentLabel}" Visible="{Binding EditAssignment}" Command="{Binding CycleAssignmentCommand}" />
+  <Text X="242" Y="406" Width="170" Height="32" Align="Center" Size="14" Text="{Binding Settings.AssignmentLabel}" Visible="{Binding ViewAssignment}" Color="554C4AFF" />
 
   <Text Name="ColumnRule" X="434" Y="74" Width="1" Height="364" Text="" BackgroundColor="554C4A50" />
   <Text Name="MatchSettingsHeading" X="458" Y="74" Width="390" Height="30" Size="16" Text="&amp;&amp;cradlenoels_room_match_settings" Color="554C4AFF" />
@@ -60,6 +60,8 @@
   <Text X="458" Y="276" Width="390" Height="30" Size="14" Text="{Binding Settings.CapDisplay}" Visible="{Binding ReadOnly}" Color="554C4AFF" />
   <Text X="636" Y="422" Width="212" Height="32" Align="Right" Size="14" Text="{Binding Settings.SpawnLabel}" Visible="{Binding ViewSpawns}" Color="554C4AFF" />
 
+  <Button X="635" Y="474" Width="213" Height="30" Skin="checkbox" Text="&amp;&amp;cradlenoels_localtargets" Checked="{Binding Settings.OnlyLocalEnemyTargets}" Visible="{Binding EditLocalTargets}" />
+  <Text X="635" Y="474" Width="213" Height="30" Size="14" Align="Right" Text="{Binding Settings.LocalTargetsDisplay}" Visible="{Binding ViewLocalTargets}" Color="554C4AFF" />
   <Separator X="0" Y="462" MarginBefore="0" MarginAfter="0" DrawWidthRate="0.92" Color="554C4A80" />
   <Text X="20" Y="474" Width="280" Height="30" Size="13" Text="{Binding ConfigStatus}" Color="8D302DFF" />
   <Button Name="RoomAction" X="324" Y="474" Width="220" Height="30" Skin="normal" Text="{Binding ActionLabel}" Command="{Binding ActionCommand}" />

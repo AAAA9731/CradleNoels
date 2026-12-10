@@ -238,6 +238,24 @@ Enjoy multi-"KAWAISOU"!]]></Value>
     <Value Lang="ko-kr"><![CDATA[직접 선택]]></Value>
     <Value Lang="th"><![CDATA[ผู้เล่นเลือกเอง]]></Value>
   </Entry>
+  <Entry Key="cradlenoels_ffa">
+    <Neutral>Free-for-all</Neutral>
+    <Value Lang="_">個人戦</Value>
+    <Value Lang="en">Free-for-all</Value>
+    <Value Lang="zh-cn">各自为战</Value>
+    <Value Lang="zh-tc">各自為戰</Value>
+    <Value Lang="ko-kr">개인전</Value>
+    <Value Lang="th">ต่างคนต่างสู้</Value>
+  </Entry>
+  <Entry Key="cradlenoels_playerwinner">
+    <Neutral>{0} wins</Neutral>
+    <Value Lang="_">{0} の勝利</Value>
+    <Value Lang="en">{0} wins</Value>
+    <Value Lang="zh-cn">{0} 获得本轮胜利</Value>
+    <Value Lang="zh-tc">{0} 獲得本輪勝利</Value>
+    <Value Lang="ko-kr">{0} 승리</Value>
+    <Value Lang="th">{0} ชนะ</Value>
+  </Entry>
   <Entry Key="cradlenoels_faction_random">
     <Neutral><![CDATA[Random teams]]></Neutral>
     <Value Lang="_"><![CDATA[ランダム均等分け]]></Value>
@@ -1013,6 +1031,15 @@ Enjoy multi-"KAWAISOU"!]]></Value>
     <Value Lang="ko-kr"><![CDATA[{0}님이 대전에서 나갔습니다.]]></Value>
     <Value Lang="th"><![CDATA[{0} ออกจากการแข่งขันแล้ว]]></Value>
   </Entry>
+  <Entry Key="cradlenoels_no_safe_spawn">
+    <Neutral>No safe spawn away from the worm walls. The match has ended.</Neutral>
+    <Value Lang="_">虫の壁を避ける安全な開始地点がないため、対戦を終了しました。</Value>
+    <Value Lang="en">No safe spawn away from the worm walls. The match has ended.</Value>
+    <Value Lang="zh-cn">战区内找不到避开虫墙的出生点，对局已结束。</Value>
+    <Value Lang="zh-tc">戰區內找不到避開蟲牆的出生點，對局已結束。</Value>
+    <Value Lang="ko-kr">벌레 벽을 피할 수 있는 시작 지점이 없어 대전을 종료했습니다.</Value>
+    <Value Lang="th">ไม่มีจุดเกิดที่ปลอดภัยจากกำแพงหนอน การแข่งขันจึงสิ้นสุดลง</Value>
+  </Entry>
   <Entry Key="cradlenoels_match_no_opponents">
     <Neutral><![CDATA[No opponents are left. The match is over.]]></Neutral>
     <Value Lang="_"><![CDATA[対戦相手がいなくなりました。対戦は終了です。]]></Value>
@@ -1039,5 +1066,248 @@ Enjoy multi-"KAWAISOU"!]]></Value>
     <Value Lang="zh-tc"><![CDATA[與房主的連線已中斷，對局結束。]]></Value>
     <Value Lang="ko-kr"><![CDATA[호스트와의 연결이 끊어졌습니다. 대전이 끝났습니다.]]></Value>
     <Value Lang="th"><![CDATA[การเชื่อมต่อกับโฮสต์ขาดหาย การแข่งขันสิ้นสุด]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_result">
+    <Neutral>Match results</Neutral>
+    <Value Lang="_">対戦結果</Value>
+    <Value Lang="en">Match results</Value>
+    <Value Lang="zh-cn">对局结算</Value>
+    <Value Lang="zh-tc">對局結算</Value>
+    <Value Lang="ko-kr">대전 결과</Value>
+    <Value Lang="th">ผลการแข่งขัน</Value>
+  </Entry>
+  <Entry Key="cradlenoels_win">
+    <Neutral>Victory</Neutral>
+    <Value Lang="_">勝利</Value>
+    <Value Lang="en">Victory</Value>
+    <Value Lang="zh-cn">胜利</Value>
+    <Value Lang="zh-tc">勝利</Value>
+    <Value Lang="ko-kr">승리</Value>
+    <Value Lang="th">ชนะ</Value>
+  </Entry>
+  <Entry Key="cradlenoels_loss">
+    <Neutral>Defeat</Neutral>
+    <Value Lang="_">敗北</Value>
+    <Value Lang="en">Defeat</Value>
+    <Value Lang="zh-cn">战败</Value>
+    <Value Lang="zh-tc">戰敗</Value>
+    <Value Lang="ko-kr">패배</Value>
+    <Value Lang="th">แพ้</Value>
+  </Entry>
+  <Entry Key="cradlenoels_draw">
+    <Neutral>Draw</Neutral>
+    <Value Lang="_">引き分け</Value>
+    <Value Lang="en">Draw</Value>
+    <Value Lang="zh-cn">本轮战成平局</Value>
+    <Value Lang="zh-tc">本輪戰成平局</Value>
+    <Value Lang="ko-kr">무승부</Value>
+    <Value Lang="th">เสมอ</Value>
+  </Entry>
+  <Entry Key="cradlenoels_winning_side">
+    <Neutral>Team {0} wins · {1}</Neutral>
+    <Value Lang="_">陣営 {0} の勝利 · {1}</Value>
+    <Value Lang="en">Team {0} wins · {1}</Value>
+    <Value Lang="zh-cn">阵营 {0} 获胜 · {1}</Value>
+    <Value Lang="zh-tc">陣營 {0} 獲勝 · {1}</Value>
+    <Value Lang="ko-kr">{0} 진영 승리 · {1}</Value>
+    <Value Lang="th">ทีม {0} ชนะ · {1}</Value>
+  </Entry>
+  <Entry Key="cradlenoels_return_title">
+    <Neutral>Return to title</Neutral>
+    <Value Lang="_">タイトルに戻る</Value>
+    <Value Lang="en">Return to title</Value>
+    <Value Lang="zh-cn">返回标题</Value>
+    <Value Lang="zh-tc">返回標題</Value>
+    <Value Lang="ko-kr">타이틀로</Value>
+    <Value Lang="th">กลับหน้าหลัก</Value>
+  </Entry>
+  <Entry Key="cradlenoels_rescue_time">
+    <Neutral>Waiting for rescue · {0}s</Neutral>
+    <Value Lang="_">救助待ち · 残り{0}秒</Value>
+    <Value Lang="en">Waiting for rescue · {0}s</Value>
+    <Value Lang="zh-cn">等待队友救援 · 剩余 {0} 秒</Value>
+    <Value Lang="zh-tc">等待隊友救援 · 剩餘 {0} 秒</Value>
+    <Value Lang="ko-kr">구조 대기 · {0}초</Value>
+    <Value Lang="th">รอการช่วยเหลือ · {0} วินาที</Value>
+  </Entry>
+  <Entry Key="cradlenoels_eliminated">
+    <Neutral>Eliminated</Neutral>
+    <Value Lang="_">脱落</Value>
+    <Value Lang="en">Eliminated</Value>
+    <Value Lang="zh-cn">已淘汰</Value>
+    <Value Lang="zh-tc">已淘汰</Value>
+    <Value Lang="ko-kr">탈락</Value>
+    <Value Lang="th">ตกรอบ</Value>
+  </Entry>
+  <Entry Key="cradlenoels_weather">
+    <Neutral>Weather</Neutral>
+    <Value Lang="_">天候</Value>
+    <Value Lang="en">Weather</Value>
+    <Value Lang="zh-cn">天气</Value>
+    <Value Lang="zh-tc">天氣</Value>
+    <Value Lang="ko-kr">날씨</Value>
+    <Value Lang="th">สภาพอากาศ</Value>
+  </Entry>
+  <Entry Key="cradlenoels_chat">
+    <Neutral>Chat</Neutral>
+    <Value Lang="_">チャット</Value>
+    <Value Lang="en">Chat</Value>
+    <Value Lang="zh-cn">聊天</Value>
+    <Value Lang="zh-tc">聊天</Value>
+    <Value Lang="ko-kr">채팅</Value>
+    <Value Lang="th">แชต</Value>
+  </Entry>
+  <Entry Key="cradlenoels_chat_down">
+    <Neutral>{0} is down. Teammates have 10 seconds to help.</Neutral>
+    <Value Lang="_">{0} がダウン。味方は10秒以内に救助できる。</Value>
+    <Value Lang="en">{0} is down. Teammates have 10 seconds to help.</Value>
+    <Value Lang="zh-cn">{0} 倒地，队友可在 10 秒内施救。</Value>
+    <Value Lang="zh-tc">{0} 倒地，隊友可在 10 秒內施救。</Value>
+    <Value Lang="ko-kr">{0} 쓰러짐. 팀원은 10초 안에 구조할 수 있습니다.</Value>
+    <Value Lang="th">{0} ล้มลง เพื่อนร่วมทีมมีเวลา 10 วินาทีเพื่อช่วยเหลือ</Value>
+  </Entry>
+  <Entry Key="cradlenoels_chat_defeat">
+    <Neutral>{0} defeated {1}.</Neutral>
+    <Value Lang="_">{0} が {1} を倒した。</Value>
+    <Value Lang="en">{0} defeated {1}.</Value>
+    <Value Lang="zh-cn">{0} 击败了 {1}。</Value>
+    <Value Lang="zh-tc">{0} 擊敗了 {1}。</Value>
+    <Value Lang="ko-kr">{0} 님이 {1} 님을 쓰러뜨렸습니다.</Value>
+    <Value Lang="th">{0} เอาชนะ {1}</Value>
+  </Entry>
+  <Entry Key="cradlenoels_chat_out">
+    <Neutral>{0} is out of the round.</Neutral>
+    <Value Lang="_">{0} が脱落した。</Value>
+    <Value Lang="en">{0} is out of the round.</Value>
+    <Value Lang="zh-cn">{0} 本轮出局。</Value>
+    <Value Lang="zh-tc">{0} 本輪出局。</Value>
+    <Value Lang="ko-kr">{0} 님이 이번 라운드에서 탈락했습니다.</Value>
+    <Value Lang="th">{0} ตกรอบนี้แล้ว</Value>
+  </Entry>
+  <Entry Key="cradlenoels_chat_rescue">
+    <Neutral>{0} revived {1}.</Neutral>
+    <Value Lang="_">{0} が {1} を救助した。</Value>
+    <Value Lang="en">{0} revived {1}.</Value>
+    <Value Lang="zh-cn">{0} 救起了 {1}。</Value>
+    <Value Lang="zh-tc">{0} 救起了 {1}。</Value>
+    <Value Lang="ko-kr">{0} 님이 {1} 님을 구조했습니다.</Value>
+    <Value Lang="th">{0} ช่วยให้ {1} ลุกขึ้นมาอีกครั้ง</Value>
+  </Entry>
+  <Entry Key="cradlenoels_chat_join">
+    <Neutral>{0} joined the room.</Neutral>
+    <Value Lang="_">{0} が入室しました。</Value>
+    <Value Lang="en">{0} joined the room.</Value>
+    <Value Lang="zh-cn">{0} 加入了房间。</Value>
+    <Value Lang="zh-tc">{0} 加入了房間。</Value>
+    <Value Lang="ko-kr">{0} 님이 입장했습니다.</Value>
+    <Value Lang="th">{0} เข้าร่วมห้องแล้ว</Value>
+  </Entry>
+  <Entry Key="cradlenoels_chat_start">
+    <Neutral>The match has started.</Neutral>
+    <Value Lang="_">対戦が始まりました。</Value>
+    <Value Lang="en">The match has started.</Value>
+    <Value Lang="zh-cn">对局开始。</Value>
+    <Value Lang="zh-tc">對局開始。</Value>
+    <Value Lang="ko-kr">경기가 시작되었습니다.</Value>
+    <Value Lang="th">เริ่มการแข่งขันแล้ว</Value>
+  </Entry>
+  <Entry Key="cradlenoels_chat_input">
+    <Neutral>Enter a message</Neutral>
+    <Value Lang="_">メッセージを入力</Value>
+    <Value Lang="en">Enter a message</Value>
+    <Value Lang="zh-cn">输入消息</Value>
+    <Value Lang="zh-tc">輸入訊息</Value>
+    <Value Lang="ko-kr">메시지 입력</Value>
+    <Value Lang="th">พิมพ์ข้อความ</Value>
+  </Entry>
+  <Entry Key="cradlenoels_localtargets">
+    <Neutral>Only attack local players</Neutral>
+    <Value Lang="_">本端のみ攻撃</Value>
+    <Value Lang="en">Only attack local players</Value>
+    <Value Lang="zh-cn">仅攻击本端</Value>
+    <Value Lang="zh-tc">僅攻擊本端</Value>
+    <Value Lang="ko-kr">로컬 플레이어만 공격</Value>
+    <Value Lang="th">โจมตีเฉพาะผู้เล่นในเครื่อง</Value>
+  </Entry>
+  <Entry Key="cradlenoels_cleared">
+    <Neutral>Encounter cleared</Neutral>
+    <Value Lang="_">討伐成功</Value>
+    <Value Lang="en">Encounter cleared</Value>
+    <Value Lang="zh-cn">全队完成了本轮讨伐</Value>
+    <Value Lang="zh-tc">全隊完成了本輪討伐</Value>
+    <Value Lang="ko-kr">토벌 성공</Value>
+    <Value Lang="th">ปราบสำเร็จ</Value>
+  </Entry>
+  <Entry Key="cradlenoels_failed">
+    <Neutral>Party defeated</Neutral>
+    <Value Lang="_">全滅</Value>
+    <Value Lang="en">Party defeated</Value>
+    <Value Lang="zh-cn">全队出局，本轮讨伐结束</Value>
+    <Value Lang="zh-tc">全隊出局，本輪討伐結束</Value>
+    <Value Lang="ko-kr">전멸</Value>
+    <Value Lang="th">ทีมพ่ายแพ้</Value>
+  </Entry>
+  <Entry Key="cradlenoels_timedout">
+    <Neutral>Time expired</Neutral>
+    <Value Lang="_">時間切れ</Value>
+    <Value Lang="en">Time expired</Value>
+    <Value Lang="zh-cn">本轮比赛时间已到</Value>
+    <Value Lang="zh-tc">本輪比賽時間已到</Value>
+    <Value Lang="ko-kr">시간 종료</Value>
+    <Value Lang="th">หมดเวลา</Value>
+  </Entry>
+  <Entry Key="cradlenoels_roundwinner">
+    <Neutral>Team {0} wins</Neutral>
+    <Value Lang="_">陣営 {0} の勝利</Value>
+    <Value Lang="en">Team {0} wins</Value>
+    <Value Lang="zh-cn">阵营 {0} 获得本轮胜利</Value>
+    <Value Lang="zh-tc">陣營 {0} 獲得本輪勝利</Value>
+    <Value Lang="ko-kr">{0} 팀 승리</Value>
+    <Value Lang="th">ทีม {0} ชนะ</Value>
+  </Entry>
+  <Entry Key="cradlenoels_totals">
+    <Neutral>Player totals</Neutral>
+    <Value Lang="_">個人成績合計</Value>
+    <Value Lang="en">Player totals</Value>
+    <Value Lang="zh-cn">个人总战绩</Value>
+    <Value Lang="zh-tc">個人總戰績</Value>
+    <Value Lang="ko-kr">개인 종합 성적</Value>
+    <Value Lang="th">ผลงานรวมของผู้เล่น</Value>
+  </Entry>
+  <Entry Key="cradlenoels_resultwait">
+    <Neutral>Waiting for other players</Neutral>
+    <Value Lang="_">ほかのプレイヤーを待機中</Value>
+    <Value Lang="en">Waiting for other players</Value>
+    <Value Lang="zh-cn">等待其他玩家确认</Value>
+    <Value Lang="zh-tc">等待其他玩家確認</Value>
+    <Value Lang="ko-kr">다른 플레이어를 기다리는 중</Value>
+    <Value Lang="th">รอผู้เล่นคนอื่น</Value>
+  </Entry>
+  <Entry Key="cradlenoels_backroom">
+    <Neutral>Return to room</Neutral>
+    <Value Lang="_">ルームに戻る</Value>
+    <Value Lang="en">Return to room</Value>
+    <Value Lang="zh-cn">返回房间</Value>
+    <Value Lang="zh-tc">返回房間</Value>
+    <Value Lang="ko-kr">방으로 돌아가기</Value>
+    <Value Lang="th">กลับห้อง</Value>
+  </Entry>
+  <Entry Key="cradlenoels_nextround">
+    <Neutral>Next round</Neutral>
+    <Value Lang="_">次のラウンド</Value>
+    <Value Lang="en">Next round</Value>
+    <Value Lang="zh-cn">下一轮</Value>
+    <Value Lang="zh-tc">下一輪</Value>
+    <Value Lang="ko-kr">다음 라운드</Value>
+    <Value Lang="th">รอบถัดไป</Value>
+  </Entry>
+  <Entry Key="cradlenoels_defeated">
+    <Neutral>Monsters defeated</Neutral>
+    <Value Lang="_">討伐数</Value>
+    <Value Lang="en">Monsters defeated</Value>
+    <Value Lang="zh-cn">击败魔物</Value>
+    <Value Lang="zh-tc">擊敗魔物</Value>
+    <Value Lang="ko-kr">처치한 마물</Value>
+    <Value Lang="th">จำนวนมอนสเตอร์ที่ปราบ</Value>
   </Entry>
 </CradleLoader.Lang>

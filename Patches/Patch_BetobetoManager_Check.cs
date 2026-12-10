@@ -10,5 +10,5 @@ namespace CradleNoels.Patches;
 internal static class Patch_BetobetoManager_Check
 {
     [HarmonyPrefix]
-    static bool Prefix(PR __0) => __0 is not ShadowNoel;
+    static bool Prefix(PR __0) => !MatchFlow.InMatchWorld && __0 is not ShadowNoel;
 }

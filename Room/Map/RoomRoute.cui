@@ -27,7 +27,9 @@
   <Button X="446" Y="152" Width="382" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_room_battlefields" Visible="{Binding EditCustom}" Command="{Binding MapCommand}" />
   <Button X="446" Y="202" Width="230" Height="32" Skin="normal" Text="{Binding EnemyMode}" Visible="{Binding EditCustomEnemies}" Command="{Binding ToggleEnemiesCommand}" />
   <Button X="700" Y="202" Width="128" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_room_edit" Visible="{Binding EditCustomEnemies}" Command="{Binding EnemiesCommand}" />
-  <Text X="446" Y="250" Width="382" Height="76" Size="13" Text="{Binding EnemySummary}" Visible="{Binding CustomEnemies}" Color="554C4AFF" />
+  <Text X="446" Y="243" Width="382" Height="45" Size="13" Text="{Binding EnemySummary}" Visible="{Binding CustomEnemies}" Color="554C4AFF" />
+  <Button X="446" Y="303" Width="115" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_weather" Visible="{Binding IsCustom}" Command="{Binding WeatherCommand}" />
+  <Text X="575" Y="293" Width="253" Height="52" Size="13" Text="{Binding WeatherSummary}" Visible="{Binding IsCustom}" Color="554C4AFF" />
   <Button X="446" Y="360" Width="105" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_route_earlier" Visible="{Binding EditCustom}" Command="{Binding MoveLeftCommand}" />
   <Button X="569" Y="360" Width="105" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_route_later" Visible="{Binding EditCustom}" Command="{Binding MoveRightCommand}" />
   <Button X="694" Y="360" Width="134" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_room_remove" Visible="{Binding EditCustom}" Command="{Binding RemoveCommand}" />

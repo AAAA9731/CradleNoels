@@ -10,7 +10,12 @@ namespace CradleNoels.Patches;
 internal static class Patch_UiGameMenu_activate
 {
     [HarmonyPrefix]
-    private static void Prefix() => MatchRules.MenuTransition = true;
+    private static bool Prefix()
+    {
+        if (MatchFlow.Settled || MatchFlow.LocalDown || ChatOverlay.BlocksInput) return false;
+        MatchRules.MenuTransition = true;
+        return true;
+    }
 
     [HarmonyFinalizer]
     private static void Finalizer() => MatchRules.MenuTransition = false;

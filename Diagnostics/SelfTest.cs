@@ -2,6 +2,7 @@
 using CradleLoader.DevConsole;
 using CradleNoels.Host;
 using CradleNoels.Localization;
+using CradleNoels.Network;
 using CradleNoels.Room;
 using CradleNoels.Title;
 using System.Net;
@@ -41,6 +42,13 @@ namespace CradleNoels
             Check(fails, notes, "room contents", CheckRoomContents);
             Check(fails, notes, "shadow noel", () => CheckShadowNoel(inGame));
             Check(fails, notes, "snapshot stream", CheckSnapshotStream);
+            Check(fails, notes, "world clock", CheckClock);
+            Check(fails, notes, "map weather", CheckWeather);
+            Check(fails, notes, "spawn layout", CheckSpawns);
+            Check(fails, notes, "arena bottom spikes", CheckBottomSpikes);
+            Check(fails, notes, "match messages", CheckMatchMessages);
+            Check(fails, notes, "rescue and elimination", CheckReferee);
+            Check(fails, notes, "magic visual stream", CheckMagicVisuals);
             Check(fails, notes, "round sequence", () => CheckRotation(RoomBattlefield.Load()));
             if (inGame)
             {
@@ -275,7 +283,7 @@ namespace CradleNoels
             var sent = new NoelSnapshot
             {
                 MapKey = "forest_01", X = 20.53f, Y = 14.25f, Pose = "walk", Aim = 2, Hp = 120, Mp = 80, MaxHp = 200, MaxMp = 100,
-                State = 3, CaneKey = "cane_wood", CaneGrade = 2, ChantMagic = true, MagicAgR = -1.234f, MagicT = 17.5f, IsAtkO = true
+                State = 3, CaneKey = "cane_wood", CaneGrade = 2, ChantMagic = true, ChantCompleted = true, MagicAgR = -1.234f, MagicT = 17.5f, IsAtkO = true
             };
             var encoder = new NoelSnapshotEncoder();
             var decoder = new NoelSnapshotDecoder();
@@ -294,19 +302,55 @@ namespace CradleNoels
             int keyframeBytes = writer.Length;
             var got = decoder.Current;
             if (got.MapKey != sent.MapKey || got.Pose != sent.Pose || got.CaneKey != sent.CaneKey || got.Hp != sent.Hp || got.MaxMp != sent.MaxMp
-                || got.State != sent.State || got.Aim != sent.Aim || !got.ChantMagic || !got.IsAtkO || got.IsCrouch
+                || got.State != sent.State || got.Aim != sent.Aim || !got.ChantMagic || !got.ChantCompleted || !got.IsAtkO || got.IsCrouch
                 || Math.Abs(got.X - sent.X) > 0.02f || Math.Abs(got.Y - sent.Y) > 0.02f || Math.Abs(got.MagicAgR - sent.MagicAgR) > 0.002f
                 || Math.Abs(got.MagicT - sent.MagicT) > 0.2f)
                 throw new Exception("The keyframe did not round trip");
 
             now += 0.05;
             if (Send(decoder)) throw new Exception("An unchanged state was sent");
+            sent.ChantCompleted = false;
             sent.X += 0.4f;
             now += 0.05;
             if (!Send(decoder)) throw new Exception("A moved player was not sent");
             int deltaBytes = writer.Length;
             if (deltaBytes > 12 || deltaBytes * 4 > keyframeBytes) throw new Exception($"A step costs {deltaBytes} bytes against {keyframeBytes} for a keyframe");
-            if (Math.Abs(decoder.Current.X - sent.X) > 0.02f || decoder.Current.Pose != "walk") throw new Exception("A delta did not apply");
+            if (Math.Abs(decoder.Current.X - sent.X) > 0.02f || decoder.Current.Pose != "walk" || decoder.Current.ChantCompleted) throw new Exception("A delta did not apply");
+
+            // Check the warning threshold, broken recovery, and the negative skill clocks on the wire.
+            sent.Statuses = new[] { new NoelStatus((byte)m2d.SER.FROZEN, 2, 4, 100.5f, 540) };
+            sent.AnimationFrame = 4; sent.StateTime = 19.5f; sent.Decline = 0x80000000; sent.Outfit = 3;
+            sent.ShieldLimit = 300f;
+            sent.ShieldPow = sent.ShieldLimit * 0.95f;
+            sent.ShieldAlpha = 2f;
+            sent.ShieldState = (int)M2Shield.STATE.SHOWING;
+            sent.ShieldTilt = 0.125f;
+            sent.ShieldCenterX = -2.5f;
+            sent.ShieldCenterY = 1.25f;
+            sent.ShieldHitTime = 53f;
+            sent.ShieldHitAngle = -0.25f;
+            sent.ShieldDrawBehind = true;
+            sent.IsCrouch = true;
+            sent.State = (int)PR.STATE.BENCH_SITDOWN_WAIT;
+            sent.MagicT = -15f;
+            sent.EvadeT = -6f;
+            sent.HoldT = -90f;
+            now += 0.05;
+            if (!Send(decoder) || got.ShieldPow != sent.ShieldPow || got.ShieldLimit != sent.ShieldLimit || got.ShieldAlpha != sent.ShieldAlpha
+                || got.ShieldTilt != sent.ShieldTilt || got.ShieldCenterX != sent.ShieldCenterX || got.ShieldCenterY != sent.ShieldCenterY
+                || got.ShieldHitTime != sent.ShieldHitTime || got.ShieldHitAngle != sent.ShieldHitAngle || !got.ShieldDrawBehind
+                || got.State != sent.State || !got.IsCrouch || got.MagicT != sent.MagicT || got.EvadeT != sent.EvadeT || got.HoldT != sent.HoldT)
+                throw new Exception("Shield warning or player state did not round trip");
+            if (got.Statuses.Length != 1 || !got.Statuses[0].Equals(sent.Statuses[0]) || got.StateTime != 19.5f || got.AnimationFrame != 4 || got.Outfit != 3 || got.Decline != sent.Decline)
+                throw new Exception("Animation or timed status did not round trip");
+            sent.Statuses = Array.Empty<NoelStatus>();
+            sent.ShieldState = (int)M2Shield.STATE.BROKEN;
+            sent.ShieldPow = -150f;
+            sent.ShieldAlpha = -0.5f;
+            now += 0.05;
+            if (!Send(decoder) || got.ShieldState != sent.ShieldState || got.ShieldPow != sent.ShieldPow || got.ShieldAlpha != sent.ShieldAlpha)
+                throw new Exception("Broken shield recovery did not round trip");
+            if (got.Statuses.Length != 0) throw new Exception("Expired status survived a delta");
 
             // A listener that missed the keyframe must not apply deltas to blank state, and a lost one-off change returns with the next keyframe.
             var late = new NoelSnapshotDecoder();
@@ -318,6 +362,390 @@ namespace CradleNoels
             Send(late);
             if (late.Current.Pose != "run" || late.Current.MapKey != "forest_01") throw new Exception("The next keyframe did not repair the stream");
             return $"keyframe {keyframeBytes} B, step {deltaBytes} B";
+        }
+
+        private static string CheckWeather()
+        {
+            RoomBattlefield Map(string id) => new RoomBattlefield(System.Xml.Linq.XElement.Parse(
+                $"<area map='{id}' image='{id}' x='0' y='0' w='5' h='5'/>"), null);
+            var maps = new[] { Map("forest_a"), Map("forest_b") };
+            var catalog = new RoomWireCatalog(() => maps, _ => Array.Empty<RoomCatalogEntry>());
+            var rules = new RoomMatchSettings { Mode = RotationMode.Custom };
+            var a = new RoomRoundSlot(maps[0]);
+            var b = new RoomRoundSlot(maps[1]);
+            rules.Sequence.Add(a); rules.Sequence.Add(b);
+            MapWeather.RestoreList(6, a.Encounter, catalog);
+            a.SelectMap(maps[1]);
+            if (MapWeather.Mask(a.Encounter.Weather) != 0) throw new Exception("Weather leaked into another map");
+            a.SelectMap(maps[0]);
+            var w = new LiteNetLib.Utils.NetDataWriter();
+            RoomWire.WriteSettings(w, rules);
+            var r = new LiteNetLib.Utils.NetDataReader(w.CopyData()); r.GetByte();
+            var copy = new RoomMatchSettings();
+            RoomWire.ReadSettings(r, copy, catalog);
+            var rotation = copy.PreviewRotation(maps);
+            if (rotation.RoundAt(0).Weather != 6 || rotation.RoundAt(1).Weather != 0) throw new Exception("Weather snapshot lost a map or a flag");
+            var saved = MatchConfiguration.Decode(MatchConfiguration.Encode(copy));
+            saved.Apply(copy, catalog);
+            if (MapWeather.Mask(copy.Sequence[0].Encounter.Weather) != 6) throw new Exception("Weather did not survive start/preset serialization");
+            saved.Sequence[0].Weather = 0;
+            saved.Apply(copy, catalog);
+            if (copy.Sequence[0].Encounter.Weather.Count != 0) throw new Exception("Clear weather retained a previous effect");
+            return "per-map selection, two effects, clear weather, lobby wire and persisted start settings";
+        }
+
+        private static string CheckClock()
+        {
+            long hz = System.Diagnostics.Stopwatch.Frequency;
+            foreach (int fps in new[] { 20, 30, 60, 144 })
+            {
+                int host = 0, client = 0, grant = 0;
+                for (int render = 1; render <= fps; render++)
+                {
+                    long time = hz * render / fps;
+                    host += MatchClock.DueSteps(host, int.MaxValue, time);
+                    if (render % 4 == 0 || render == fps) grant = host;
+                    client += MatchClock.DueSteps(client, grant, time);
+                    if (client > grant) throw new Exception("Client exceeded the host frame");
+                }
+                while (client < grant) client += MatchClock.DueSteps(client, grant, hz);
+                if (host != 60 || client != host) throw new Exception("Different world progress at " + fps + " fps");
+            }
+            if (MatchClock.DueSteps(24, 20, hz) != 0 || MatchClock.DueSteps(0, 60, hz) != 6) throw new Exception("Invalid catch-up budget");
+            return "60 world steps at 20/30/60/144 render fps, delayed grants and capped catch-up";
+        }
+
+        private static string CheckBottomSpikes()
+        {
+            var area = Rect.MinMaxRect(2.25f, 3f, 7.75f, 10f);
+            if (BattleArena.BottomSpike(area, 3, 9.99f, false) != null ||
+                BattleArena.BottomSpike(area, 3, 10.02f, true) != null)
+                throw new Exception("Hit a player above the edge or standing on a floor");
+            for (int i = 0; i <= 22; i++)
+            {
+                float x = area.xMin + i * .25f;
+                var tile = BattleArena.BottomSpike(area, x, 17, false);
+                if (!tile.HasValue || tile.Value.width <= 0 || tile.Value.width > 1 || tile.Value.y != area.yMax ||
+                    tile.Value.xMin < area.xMin || tile.Value.xMax > area.xMax || x < tile.Value.xMin || x > tile.Value.xMax)
+                    throw new Exception("Gap in bottom spikes or missed fast fall");
+            }
+            var floors = new[] { new Vector2(4.5f, 11 - SpawnPlan.StandingOffset), new Vector2(3.5f, 9 - SpawnPlan.StandingOffset),
+                new Vector2(6.5f, 8 - SpawnPlan.StandingOffset) };
+            var landing = BattleArena.NearestLanding(area, floors, 4.2f, .75f);
+            if (!landing.HasValue || landing.Value.x != 3.5f || landing.Value.y + .75f >= 9 ||
+                BattleArena.NearestLanding(area, floors.Take(1).ToArray(), 4.2f, .75f).HasValue)
+                throw new Exception("Recovery chose an unreachable floor");
+            var gate = new Rect(7.75f, 6, 1, 3);
+            if (!Patches.Patch_ArenaVictoryGate.Opens(area, "battle", gate, "battle") ||
+                !Patches.Patch_ArenaVictoryGate.Opens(area, "battle", gate, "other") ||
+                Patches.Patch_ArenaVictoryGate.Opens(area, "battle", gate, "") ||
+                Patches.Patch_ArenaVictoryGate.Opens(area, "battle", new Rect(10, 20, 1, 2), "other"))
+                throw new Exception("Victory gate scope");
+            return "continuous spikes, fast fall, recovery ledge and victory gate scope";
+        }
+
+        private static string CheckSpawns()
+        {
+            // A sloped approach, a lower landing on the bottom boundary, and a hazardous ledge above it.
+            var bounds = new Rect(20, 10, 14, 17);
+            int Terrain(int x, int y) => y == 27 || (x <= 24 && y == 19 + x - 20) ? 128 : y == 14 ? 201 : 4;
+            var floors = SpawnPlan.Floors(bounds, 50, 35, Terrain);
+            var players = Enumerable.Range(0, 4).Select(i => new RoomPlayer(i, i == 0, i == 0, false) { Faction = i / 2 + 1 }).ToArray();
+            var settings = new RoomMatchSettings();
+            // The rightmost tile used to win the distance search even with a worm wall just below its surface.
+            var walls = new[] { new Rect(32, 27, 2, 2), new Rect(20, 16, 1, 2) };
+            if (!SpawnPlan.NearWorm(new Vector2(33.5f, 27 - SpawnPlan.StandingOffset), walls) ||
+                !SpawnPlan.NearWorm(new Vector2(31.5f, 27 - SpawnPlan.StandingOffset), walls) ||
+                !SpawnPlan.NearWorm(new Vector2(20.5f, 19 - SpawnPlan.StandingOffset), walls) ||
+                SpawnPlan.NearWorm(new Vector2(33.5f, 22 - SpawnPlan.StandingOffset), walls))
+                throw new Exception("Worm wall head, side, settling or separate platform clearance failed");
+            var safe = floors.Where(p => !SpawnPlan.NearWorm(p, walls)).ToArray();
+            var wormTeam = SpawnPlan.Layout(bounds, safe, players, settings);
+            if (wormTeam.Count != players.Length || wormTeam.Any(p => SpawnPlan.NearWorm(p.Value.Position, walls)) ||
+                wormTeam[0].Area != wormTeam[1].Area || wormTeam[2].Area != wormTeam[3].Area)
+                throw new Exception("Team spawned in a worm wall");
+            var team = SpawnPlan.Layout(bounds, floors, players, settings);
+            if (floors.Any(p => p.y < 17) || team[0].Area != team[1].Area || team[2].Area != team[3].Area ||
+                team[0].Area.Overlaps(team[2].Area) || (team[0].Position - team[2].Position).sqrMagnitude < 13 * 13 ||
+                team.Any(p => !p.Value.Area.Contains(p.Value.Position))) throw new Exception("Unsafe floor or incorrect team enclosure");
+            settings.Assignment = FactionAssignment.FreeForAll;
+            foreach (var p in players) p.Faction = p.Id + 1;
+            var solo = SpawnPlan.Layout(bounds, floors, players, settings);
+            var reversed = SpawnPlan.Layout(bounds, floors, Enumerable.Reverse(players).ToArray(), settings);
+            if (solo.Values.Select(p => p.Position).Distinct().Count() != players.Length ||
+                solo.Any(p => reversed[p.Key].Position != p.Value.Position || reversed[p.Key].Area != p.Value.Area))
+                throw new Exception("Individual spawns depend on roster order or coincide");
+            settings.MainMode = GameMode.PvE;
+            if (SpawnPlan.Layout(bounds, floors, players, settings).Values.Select(p => p.Area).Distinct().Count() != 1 ||
+                SpawnPlan.Layout(bounds, Array.Empty<Vector2>(), players, settings).Count != 0 ||
+                SpawnPlan.Layout(bounds, floors.Take(1).ToArray(), players, settings).Count != players.Length)
+                throw new Exception("Cooperative or limited-floor spawn failed");
+            return "safe boundary floors, distant opponents, shared team area, deterministic individual spawns";
+        }
+
+        private static string CheckReferee()
+        {
+            var changes = new List<(int id, LifeState state)>();
+            int winner = -1, finishes = 0;
+            bool nearby = false;
+            var referee = new MatchReferee { Nearby = (a, b) => nearby };
+            referee.Changed = f => changes.Add((f.Id, f.State));
+            referee.Finished = f => { winner = f; finishes++; };
+            for (int i = 1; i <= 3; i++)
+                referee.Fighters[i] = new MatchReferee.Fighter { Id = i, Faction = i < 3 ? 1 : 2 };
+            var casualty = referee.Fighters[1];
+            referee.Down(1, 100); referee.Step(101);
+            if (casualty.Deadline != 700 || casualty.Helper >= 0 || winner >= 0) throw new Exception("Invalid rescue window");
+            nearby = true; referee.Step(110);
+            if (casualty.Helper != 2) throw new Exception("Wrong rescuer");
+            int old = casualty.Ticket;
+            nearby = false; referee.Step(111);
+            nearby = true; referee.Step(112);
+            referee.Complete(2, 1, old, 113);
+            referee.Complete(3, 1, casualty.Ticket, 114);
+            if (casualty.State != LifeState.Down) throw new Exception("A stale or hostile rescue succeeded");
+            referee.Complete(2, 1, casualty.Ticket, 699);
+            if (casualty.State != LifeState.Alive) throw new Exception("Rescue failed before expiry");
+            referee.Down(1, 800); referee.Step(801);
+            referee.Complete(2, 1, casualty.Ticket, 1400); referee.Step(1400);
+            if (casualty.State != LifeState.Out || winner >= 0) throw new Exception("Elimination must allow teammates to continue");
+            referee.Down(2, 1401); referee.Step(1401); referee.Step(1402);
+            if (winner != 2 || finishes != 1) throw new Exception("Eliminated faction or repeated result");
+            return "10s deadline, proximity, ticket, revive, spectator and team victory";
+        }
+
+        private static string CheckMagicVisuals()
+        {
+            var w = new LiteNetLib.Utils.NetDataWriter();
+            int count = 0;
+            foreach (MGKIND kind in Enum.GetValues(typeof(MGKIND)))
+            {
+                if (!MagicEvent.Supported(kind)) continue;
+                foreach (MagicAction action in Enum.GetValues(typeof(MagicAction)))
+                {
+                    if (action >= MagicAction.ActorParticle && kind != MGKIND.BASIC_SHOT) continue;
+                    var sent = new MagicEvent
+                    {
+                        Action = action, Kind = kind, Serial = 35, Tick = 800, Phase = -1, CircleVisible = true, T = 1.5f, X = -3f,
+                        Angle = 2f, TargetX = 7f, Effect = action >= MagicAction.ActorParticle ? "shield_break" : "magic_killed", ShardSeed = 91,
+                        Trail = new[] { new UnityEngine.Vector4(1f, 2f, 3f, 4f) },
+                        Variables = new[] { new KeyValuePair<string, float>("radius", 15f) }
+                    };
+                    w.Reset(); sent.Write(w);
+                    var r = new LiteNetLib.Utils.NetDataReader(w.CopyData());
+                    var got = MagicEvent.Read(r);
+                    RoomWire.CheckEnd(r);
+                    if (got.Serial != 35 || got.Action != action || got.Tick != 800 || got.Kind != kind ||
+                        (action != MagicAction.End && (!got.CircleVisible || got.Phase != -1 || got.TargetX != 7f || got.Angle != 2f)) ||
+                        (action == MagicAction.Particle && (got.Effect != "magic_killed" || got.Variables[0].Value != 15f)))
+                        throw new Exception("Lost caster visual state: " + kind + " " + action);
+                    if (kind == MGKIND.WATERSHARD && action != MagicAction.End && (got.ShardSeed != 91 || got.Trail.Length != 1 || got.Trail[0].w != 4f))
+                        throw new Exception("Lost water shard trail or seed");
+                    count++;
+                }
+            }
+            return count + " visual messages";
+        }
+
+        /// <summary>A host and two clients in this process, over the loopback: what one player does reaches the others.</summary>
+        private static string CheckMatchMessages()
+        {
+            string preset = Path.Combine(Path.GetTempPath(), "cradlenoels-selftest-room.json");
+            using var host = RoomSession.OpenHost(new HostRoomSettings(0, "", 750), null, preset);
+            using var first = RoomSession.Join("127.0.0.1", host.Port, "");
+            using var second = RoomSession.Join("127.0.0.1", host.Port, "");
+
+            void Pump(Func<bool> done, string step)
+            {
+                for (int i = 0; i < 300; i++)
+                {
+                    host.Poll();
+                    first.Poll();
+                    second.Poll();
+                    if (done()) return;
+                    System.Threading.Thread.Sleep(10);
+                }
+                throw new Exception("timed out: " + step);
+            }
+
+            Pump(() => first.InRoom && second.InRoom && host.Room.Players.Count == 3, "joining");
+            if (!Guid.TryParseExact(host.RoomId, "N", out _) || host.RoomId != first.RoomId || host.RoomId != second.RoomId)
+                throw new Exception("Peers do not share the room log identifier");
+            host.Room.Settings.Mode = RotationMode.Default;
+            host.Room.Settings.Rounds = 2;
+            host.Room.Settings.MainMode = GameMode.PvPvE;
+            host.Room.Settings.OnlyLocalEnemyTargets = false;
+            first.SendChat("  大厅消息  ");
+            Pump(() => second.Chat.Any(m => m.Text == "大厅消息"), "lobby chat");
+            if (host.Chat.Count(m => m.Text == "大厅消息") != 1 || first.Chat.Count(m => m.Text == "大厅消息") != 1)
+                throw new Exception("Lobby chat was missing or echoed twice");
+            first.Room.ActionCommand.Execute(null);
+            second.Room.ActionCommand.Execute(null);
+            Pump(() => host.Room.AllReady, "getting ready");
+            host.Room.ActionCommand.Execute(null);
+            Pump(() => first.Room.Started && second.Room.Started, "starting");
+            int hostId = host.Room.LocalPlayer.Id, firstId = first.Room.LocalPlayer.Id;
+            second.SendChat("对局消息");
+            Pump(() => first.Chat.Any(m => m.Text == "对局消息"), "match chat");
+            if (!first.Chat.Any(m => m.Text == "大厅消息") || !first.Chat.Any(m => m.Kind == ChatKind.Started))
+                throw new Exception("The chat history did not survive match start");
+
+            var got = new List<string>();
+            host.DamageReceived += (id, hp, mp, style) => got.Add($"host damage {id} {hp} {mp} {style}");
+            second.DamageReceived += (id, hp, mp, style) => got.Add($"second damage {id} {hp} {mp} {style}");
+            first.DamageReceived += (id, hp, mp, style) => got.Add("first heard itself");
+            first.MagicReceived += (id, e) => got.Add($"first magic {id} {e.Action} {e.Kind} {e.Serial}");
+            host.MagicReceived += (id, e) => got.Add($"host magic {id} {e.Action} {e.Kind} {e.Serial}");
+            host.HitReceived += (id, hit) => got.Add($"host hit {id} {hit.Hp}");
+            second.HitReceived += (id, hit) => got.Add("second got a hit meant for the host");
+
+            first.SendDamage(-12, -3, 0);
+            Pump(() => got.Count >= 2, "a damage number");
+            host.SendMagic(new MagicEvent { Action = MagicAction.Frame, Kind = MGKIND.WHITEARROW, Serial = 31, Aim = 1.5f });
+            host.SendMagic(new MagicEvent { Action = MagicAction.End, Kind = MGKIND.WHITEARROW, Serial = 31 });
+            second.SendMagic(new MagicEvent { Action = MagicAction.Frame, Kind = MGKIND.ITEMBOMB_NORMAL, Serial = 8 });
+            first.SendHit(hostId, new HitInfo { Hp = 7 });
+            string[] want =
+            {
+                $"host damage {firstId} -12 -3 0", $"second damage {firstId} -12 -3 0",
+                $"first magic {hostId} Frame WHITEARROW 31", $"first magic {hostId} End WHITEARROW 31",
+                $"first magic {second.Room.LocalPlayer.Id} Frame ITEMBOMB_NORMAL 8",
+                $"host magic {second.Room.LocalPlayer.Id} Frame ITEMBOMB_NORMAL 8", $"host hit {firstId} 7"
+            };
+            try { Pump(() => want.All(got.Contains), "magic and a hit"); }
+            catch (Exception e) { throw new Exception(e.Message + "; got " + string.Join(" / ", got)); }
+            if (got.Any(g => !want.Contains(g))) throw new Exception("unexpected: " + string.Join(" / ", got.Where(g => !want.Contains(g))));
+            int down = -1, rescuer = -1, target = -1, authority = -1, result = -1, clock = -1;
+            host.KnockoutReceived += id => down = id;
+            host.RescueCompleted += (id, other, ticket) => { if (ticket == 9) { rescuer = id; target = other; } };
+            second.LifeReceived += (id, state, helper, until, ticket) =>
+            {
+                if (state == LifeState.Down && until == 700 && ticket == 9 && helper == second.Room.LocalPlayer.Id) authority = id;
+            };
+            first.ClockReceived += value => clock = value;
+            first.ResultReceived += faction => result = faction;
+            first.ReportKnockout();
+            Pump(() => down == firstId, "knockout");
+            host.PublishLife(firstId, LifeState.Down, second.Room.LocalPlayer.Id, 700, 9);
+            Pump(() => authority == firstId, "rescue assignment");
+            second.FinishRescue(firstId, 9);
+            Pump(() => rescuer == second.Room.LocalPlayer.Id && target == firstId, "rescue completion");
+            host.PublishClock(150);
+            Pump(() => clock == 150, "host clock");
+            EnemyFrame delivered = null;
+            second.EnemyReceived += (source, frame) => { if (source == firstId) delivered = frame; };
+            first.SendEnemy(new EnemyFrame { Id = 12, Key = "SLIME_0", Hp = 31, X = 3f, Pose = "attack", Frame = 4, Alpha = 1f });
+            Pump(() => delivered?.Frame == 4 && delivered.Hp == 31, "enemy owner, pose, animation frame and HP");
+            if (first.Room.Settings.OnlyLocalEnemyTargets) throw new Exception("Enemy targeting not copied");
+            EnemyShot seenShot = null;
+            second.ShotReceived += (id, s) => { if (id == firstId) seenShot = s; };
+            first.SendShot(new EnemyShot { Caster = 12, DrawMethod = "draw", Magic = new MagicEvent { Serial = 9, Kind = MGKIND.ICE_SHOT, X = 9.5f, Phase = 2 } });
+            Pump(() => seenShot?.Magic.X == 9.5f && seenShot.Magic.Phase == 2, "enemy projectile replay");
+            int confirmedDamage = 0;
+            host.ContactReceived += (id, kind, to, serial, hit) =>
+            {
+                if (id == firstId && kind == EnemyContact.HurtPlayer && serial == 12 && hit.Attribute == XX.MGATTR.ICE &&
+                    hit.StatusDamage?.Length == 1 && hit.StatusDamage[0].Key == m2d.SER.FROZEN) confirmedDamage = hit.Hp;
+            };
+            first.SendContact(EnemyContact.HurtPlayer, hostId, 12, new HitInfo { Hp = 17, Attribute = XX.MGATTR.ICE,
+                StatusDamage = new[] { new KeyValuePair<m2d.SER, float>(m2d.SER.FROZEN, 30f) } });
+            Pump(() => confirmedDamage == 17, "elemental enemy impact and status delivery");
+            string effect = null;
+            second.EnemyEffectReceived += (id, projectile, fx) => { if (id == firstId && projectile == 9 && fx.Serial == 12) effect = fx.Effect; };
+            first.SendEnemyEffect(9, new MagicEvent { Kind = MGKIND.BASIC_SHOT, Action = MagicAction.ActorParticle, Serial = 12, Effect = "golem_shot_broken" });
+            Pump(() => effect == "golem_shot_broken", "enemy impact effect");
+            first.SendEnemy(new EnemyFrame { Id = 12, Gone = true });
+            Pump(() => delivered.Gone, "enemy despawn");
+            var score = new RoundScore();
+            int secondId = second.Room.LocalPlayer.Id;
+            score.Players[hostId] = new PlayerScore { Id = hostId, Side = 1 };
+            score.Players[firstId] = new PlayerScore { Id = firstId, Side = 2 };
+            score.Players[secondId] = new PlayerScore { Id = secondId, Side = 1 };
+            score.Hit(firstId, secondId, 9, false); score.Hit(firstId, hostId, 10, true);
+            score.Down(firstId, 10); score.Revive(firstId);
+            score.Hit(firstId, hostId, 90, false); score.Hit(firstId, secondId, 100, true);
+            score.Down(firstId, 100);
+            if (!score.Eliminate(firstId, out int credited) || credited != secondId || score.Eliminate(firstId, out _))
+                throw new Exception("Duplicate elimination or incorrect killer");
+            if (score.Players[hostId].Assists != 1 || score.Players[secondId].Kills != 1 || score.Players[firstId].Deaths != 1)
+                throw new Exception("K/D/A miscounted after rescue or duplicate elimination");
+            first.MonsterDefeated(hostId);
+            first.MonsterDefeated(firstId);
+            second.MonsterDefeated(firstId);
+            host.PublishResult(2);
+            if (host.ResultDelivered) throw new Exception("Settlement acknowledged before delivery");
+            Pump(() => result == 2 && host.ResultDelivered, "settlement acknowledgement");
+            Pump(() => second.History.Count == 1, "all players have the scorecard");
+            if (second.History[0].Players[firstId].Monsters != 2 || first.History[0].Players[hostId].Monsters != 1)
+                throw new Exception("Mixed owner kill credits were lost");
+            if (first.Chat.Count(m => m.Kind == ChatKind.TeamWon && m.Name == "B") != 1)
+                throw new Exception("Wrong team victory announcement");
+            first.ConfirmResult(); host.ConfirmResult(); first.ConfirmResult();
+            Pump(() => second.ReadyCount == 2, "readiness shared with remaining player");
+            second.SendChat("结算聊天");
+            Pump(() => first.Chat.Any(m => m.Kind == ChatKind.Player && m.Text == "结算聊天"), "settlement chat");
+            if (!second.IsResultReady(firstId) || !second.IsResultReady(hostId) || second.IsResultReady(secondId))
+                throw new Exception("Wrong ready marks in settlement");
+            if (host.RoundIndex != 0 || !host.Sealed || host.LastRound) throw new Exception("Advanced before everyone was ready");
+            second.ConfirmResult();
+            Pump(() => host.RoundIndex == 1 && first.RoundIndex == 1 && second.RoundIndex == 1, "all players move to next round");
+            if (first.IsResultReady(hostId) || first.IsResultReady(firstId) || first.Confirmed || host.ReadyCount != 0 || !first.Room.Started || !first.LastRound) throw new Exception("Next round readiness was not reset");
+            host.MonsterDefeated(firstId);
+            host.PublishResult(RoundScore.TimedOut);
+            Pump(() => second.History.Count == 2 && first.History.Count == 2, "round history");
+            if (RoundScore.Totals(first.History).Single(p => p.Id == firstId).Monsters != 3) throw new Exception("Incorrect series total");
+            host.ConfirmResult(); first.ConfirmResult(); second.ConfirmResult();
+            Pump(() => !host.Room.Started && !first.Room.Started && !second.Room.Started, "return to the same lobby");
+            if (!second.InRoom || host.Room.Players.Count != 3) throw new Exception("Lobby roster lost");
+            host.Room.Settings.Assignment = FactionAssignment.PlayerChoice;
+            host.Room.CycleAssignmentCommand.Execute(null);
+            host.Room.CycleAssignmentCommand.Execute(null);
+            Pump(() => new[] { host, first, second }.All(peer => peer.Room.Settings.FreeForAll &&
+                peer.Room.Players.All(p => p.Faction == p.Id + 1)), "individual sides replicated");
+            foreach (var peer in new[] { host, first, second })
+            {
+                var model = peer.Room;
+                if (model.EditFactions || model.ViewFactions || model.Players.Any(p => p.CanChooseFaction || p.ShowFaction) ||
+                    model.Players.Any(p => model.Players.Any(other => model.Settings.AreOpponents(p.Faction, other.Faction) != (p.Id != other.Id))))
+                    throw new Exception("FFA controls or opponent filtering failed");
+            }
+            if (!host.Room.CycleAssignmentCommand.CanExecute(null)) throw new Exception("Host is stuck in FFA");
+            first.Room.ActionCommand.Execute(null); second.Room.ActionCommand.Execute(null);
+            Pump(() => host.Room.AllReady, "ready for a new series");
+            host.Room.ActionCommand.Execute(null);
+            Pump(() => first.Room.Started && second.Room.Started, "second series");
+            if (host.History.Count != 0 || first.History.Count != 0 || second.RoundIndex != 0) throw new Exception("History leaked across series");
+            host.CurrentScore.Hit(hostId, secondId, 1, true);
+            host.RecordElimination(hostId);
+            host.RecordElimination(hostId);
+            host.RecordElimination(firstId);
+            Pump(() => first.Chat.Any(m => m.Kind == ChatKind.Out), "elimination reports");
+            if (first.Chat.Count(m => m.Kind == ChatKind.Defeated && m.Name == host.CurrentScore.PlayerName(secondId)
+                && m.Text == host.CurrentScore.PlayerName(hostId)) != 1 || !first.Chat.Any(m => m.Kind == ChatKind.Out && m.Name == host.CurrentScore.PlayerName(firstId)))
+                throw new Exception("Incorrect or repeated elimination announcement");
+            var referee = new MatchReferee { Changed = _ => { }, Finished = host.PublishResult, Nearby = (_, _) => true };
+            foreach (var p in host.Room.Players)
+                referee.Fighters[p.Id] = new MatchReferee.Fighter { Id = p.Id, Faction = p.Faction };
+            referee.Down(hostId, 1); referee.Step(1);
+            if (referee.Fighters[hostId].State != LifeState.Out || host.Sealed) throw new Exception("FFA rescue or premature win");
+            referee.Down(firstId, 2); referee.Step(2);
+            Pump(() => first.History.Count == 1 && second.History.Count == 1, "disconnect during readiness");
+            if (!first.Chat.Any(m => m.Kind == ChatKind.PlayerWon && m.Name == host.CurrentScore.PlayerName(secondId)) ||
+                first.History[0].Winner != secondId + 1 || first.History[0].Players[secondId].Side != secondId + 1)
+                throw new Exception("FFA settlement did not identify the last survivor");
+            first.ConfirmResult(); host.ConfirmResult();
+            second.Dispose();
+            Pump(() => host.Room.Players.Count == 2 && first.RoundIndex == 1, "departed player releases readiness barrier");
+            host.PublishResult(RoundScore.TimedOut);
+            Pump(() => host.History.Count == 2, "host settlement before last guest leaves");
+            int transitions = 0;
+            host.RoundTransition += () => transitions++;
+            first.Dispose();
+            Pump(() => host.HostLeftAlone, "last guest closes the host room");
+            host.ConfirmResult();
+            host.Poll();
+            if (host.Confirmed || transitions != 0) throw new Exception("Host continued alone");
+            return "3 peers, 2 rounds, kill credit, readiness, FFA, remaining pair continues, last guest closes the room";
         }
 
         /// <summary>Remote Noel bookkeeping and nickname sizing; in the game world it also reads the player's own snapshot.</summary>

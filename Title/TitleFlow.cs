@@ -21,6 +21,7 @@ namespace CradleNoels.Title
             Route,
             Map,
             Loadout,
+            Weather,
             Enemies,
             Plugins,
             Skills,
@@ -34,7 +35,12 @@ namespace CradleNoels.Title
         internal static ROOMPANEL RoomPanel { get; private set; }
 
         private static JOINROOM joinRoom;
-        private static RoomSession session;
+        private static RoomSession session, returning;
+        internal static void QueueReturn(RoomSession room, bool restoreBackground)
+        {
+            returning = room;
+            previousRunInBackground = restoreBackground;
+        }
         private static bool previousRunInBackground;
         private static SceneTitleTemp.STATE joinState;
         private static SceneTitleTemp.STATE hostConfigState;
@@ -120,6 +126,8 @@ namespace CradleNoels.Title
         internal static void RequestMagic() => roomEditorRequested = RoomEditor.Magic;
 
         internal static void RequestEnemies() => roomEditorRequested = RoomEditor.Enemies;
+        internal static void RequestWeather() => roomEditorRequested = RoomEditor.Weather;
+        internal static RoomSession LobbyChat => pageTitle != null && pageTitle.state == roomState ? session : null;
 
         internal static void AfterStateChanged(SceneTitleTemp title)
         {
@@ -270,6 +278,7 @@ namespace CradleNoels.Title
         // in the battle map, skipping the opening.
         private static void LaunchMatch(SceneTitleTemp title)
         {
+            if (title.MdLogo == null) title.initTitleLogo();
             var started = session;
             session = null;
             started.RulesUpdated -= RefreshGuestViews;
@@ -308,6 +317,12 @@ namespace CradleNoels.Title
         {
             if (route == null) return;
             route.ReceiveSettings();
+            if (activeEditor == RoomEditor.Weather && roomEditor is ROOMCONTENTS weather)
+            {
+                if (route.Slot == null) roomEditorRequested = RoomEditor.Route;
+                else weather.ViewModel.Entries = route.Slot.Encounter.Weather;
+                return;
+            }
             if (activeEditor != RoomEditor.Enemies || roomEditor is not ROOMCONTENTS contents) return;
             if (!route.EnemiesCommand.CanExecute(null)) roomEditorRequested = RoomEditor.Route;
             else contents.ViewModel.Entries = route.Slot.Encounter.Enemies;
@@ -327,9 +342,31 @@ namespace CradleNoels.Title
         internal static void AfterTitleFrame(SceneTitleTemp title)
         {
             MatchFlow.ShowTitleNotice();
+            if (returning != null)
+            {
+                returning.Poll();
+                // Native TOP creates the logo meshes after its opening frames. START_GAME draws into them.
+                if (title.state != SceneTitleTemp.STATE.TOP || title.MdLogo == null) return;
+                session = returning;
+                returning = null;
+                session.RulesUpdated += RefreshGuestViews;
+                if (session.End == RoomEnd.None)
+                {
+                    if (session.Room.Started) LaunchMatch(title);
+                    else { RoomPanel.ViewModel = session.Room; title.changeState(roomState); }
+                    return;
+                }
+            }
             // Poll both game instances even while a room overlay is open.
             session?.Poll();
-            if (session?.Room != null && session.Room.Started && title.state != SceneTitleTemp.STATE.START_GAME)
+            if (session?.HostLeftAlone == true)
+            {
+                StopSession();
+                if (pageRuntime != null) ClosePage();
+                if (title.state != SceneTitleTemp.STATE.TOP) title.changeState(SceneTitleTemp.STATE.TOP);
+                return;
+            }
+            if (session?.End == RoomEnd.None && session.Room != null && session.Room.Started && title.state != SceneTitleTemp.STATE.START_GAME)
             {
                 LaunchMatch(title);
                 return;
@@ -392,6 +429,7 @@ namespace CradleNoels.Title
 
             if (title.state == roomState)
             {
+                if (ChatOverlay.BlocksInput) return;
                 if (roomExitRequested || CancelPressed())
                 {
                     if (!roomExitRequested)
@@ -425,7 +463,7 @@ namespace CradleNoels.Title
                         SND.Ui.play("cancel");
                     }
                     roomReturnRequested = false;
-                    if (activeEditor == RoomEditor.Map || activeEditor == RoomEditor.Enemies)
+                    if (activeEditor is RoomEditor.Map or RoomEditor.Enemies or RoomEditor.Weather)
                     {
                         roomEditorRequested = RoomEditor.Route;
                         OpenRoomEditor(title);
@@ -476,6 +514,12 @@ namespace CradleNoels.Title
                         bool append = appendRound;
                         roomEditor = new ROOMMAP { ViewModel = new RoomMapViewModel(append ? null : route.Slot.Battlefield,
                             route.Areas, map => route.ApplyMap(map, append)) };
+                        break;
+                    case RoomEditor.Weather:
+                        if (route?.Slot == null) return;
+                        roomEditor = roomViewModel.CanManage
+                            ? new ROOMENTRIES { ViewModel = new RoomEntriesViewModel(route.Slot.Encounter.Weather, RoomCategory.Weather) }
+                            : new ROOMCONTENTS { ViewModel = RoomContentsViewModel.For(RoomCategory.Weather, route.Slot.Encounter.Weather) };
                         break;
                     case RoomEditor.Enemies:
                         roomEditor = roomViewModel.CanManage

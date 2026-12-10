@@ -29,14 +29,17 @@ internal sealed class EncounterSettings
 {
     internal bool UseNative { get; set; }
     internal ObservableCollection<RoomConfigEntry> Enemies { get; } = [];
+    internal ObservableCollection<RoomConfigEntry> Weather { get; } = [];
 }
 
 internal sealed class BattleRound
 {
-    internal BattleRound(RoomBattlefield map, IReadOnlyDictionary<string, int> enemies)
+    internal int Weather { get; }
+    internal BattleRound(RoomBattlefield map, IReadOnlyDictionary<string, int> enemies, int weather = -1)
     {
         Map = map;
         Enemies = enemies;
+        Weather = weather;
     }
 
     internal RoomBattlefield Map { get; }
@@ -70,7 +73,7 @@ internal sealed class RoomRotation
         if (mode == RotationMode.Custom)
         {
             custom = settings.Sequence.Select(slot => new BattleRound(slot.Battlefield, !usesEnemies ? NoEnemies : slot.Encounter.UseNative
-                ? null : slot.Encounter.Enemies.ToDictionary(e => e.Key, e => e.Quantity))).ToArray();
+                ? null : slot.Encounter.Enemies.ToDictionary(e => e.Key, e => e.Quantity), MapWeather.Mask(slot.Encounter.Weather))).ToArray();
             return;
         }
         if (mode == RotationMode.Default)
@@ -129,6 +132,11 @@ internal sealed class RoomRotation
         if (participants < 1) throw new ArgumentOutOfRangeException(nameof(participants));
         if (configured < 0) throw new ArgumentOutOfRangeException(nameof(configured));
         if (!usesEnemies) return 0;
+        return SpawnCount(spawnMode, configured, participants, isHost);
+    }
+
+    internal static int SpawnCount(EnemySpawnMode spawnMode, int configured, int participants, bool isHost)
+    {
         return spawnMode switch
         {
             EnemySpawnMode.StarterOnly => isHost ? configured : 0,

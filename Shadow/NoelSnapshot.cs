@@ -19,10 +19,14 @@ namespace CradleNoels.Shadow
         public int Mp;
         public int MaxHp;
         public int MaxMp;
-        public int State;
+        public int State, AnimationFrame, FrozenState;
+        public float StateTime, PlaybackSpeed = 1f;
+        public uint Decline;
+        public byte FrozenLevel, StoneLevel, Outfit;
+        internal NoelStatus[] Statuses = System.Array.Empty<NoelStatus>();
         public string CaneKey = "";
         public int CaneGrade;
-        public bool ChantMagic;
+        public bool ChantMagic, ChantCompleted;
         public float MagicAgR;
         public float MagicHold;
         public float MagicT;
@@ -35,6 +39,11 @@ namespace CradleNoels.Shadow
         public float ShieldScale;
         public float ShieldPow;
         public int ShieldState;
+        public float ShieldAlpha;
+        public float ShieldLimit = 260f;
+        public float ShieldCenterX, ShieldCenterY;
+        public float ShieldTilt, ShieldHitTime, ShieldHitAngle;
+        public bool ShieldDrawBehind;
         public float HoldT;
 
         /// <summary>Reads the local player's current state; null while the player or its map is not ready.</summary>
@@ -61,10 +70,13 @@ namespace CradleNoels.Shadow
                 Mp = pr.mp,
                 MaxHp = pr.maxhp,
                 MaxMp = pr.maxmp,
-                State = (int)pr.state,
+                State = (int)pr.state, StateTime = pr.t_state, Decline = (uint)pr.decline,
+                AnimationFrame = pr.Anm.cframe, PlaybackSpeed = pr.Anm.getAnimator().timescale,
+                FrozenState = (int)pr.Anm.frz_state, FrozenLevel = pr.Anm.frozen_lv, StoneLevel = pr.Anm.stone_lv,
+                Statuses = NoelStatus.Capture(pr.Ser), Outfit = (byte)pr.outfit_type,
                 CaneKey = cane.GetItem()?.key ?? "",
                 CaneGrade = cane.grade,
-                ChantMagic = pr.magic_chanting,
+                ChantMagic = pr.magic_chanting, ChantCompleted = skill.magic_chant_completed,
                 MagicAgR = magic == null ? 0f : magic.aim_agR,
                 MagicHold = skill.mp_hold,
                 MagicT = skill.magic_t,
@@ -77,6 +89,14 @@ namespace CradleNoels.Shadow
                 ShieldScale = shield.scale,
                 ShieldPow = shield.pow,
                 ShieldState = (int)shield.stt,
+                ShieldAlpha = shield.alpha,
+                ShieldLimit = shield.appearable_time,
+                ShieldCenterX = shield.isVisible() ? shield.x - pr.x : 0f,
+                ShieldCenterY = shield.isVisible() ? shield.y - pr.y : 0f,
+                ShieldTilt = shield.Ocd.zagR,
+                ShieldHitTime = shield.hit_t,
+                ShieldHitAngle = shield.hit_zagR,
+                ShieldDrawBehind = shield.bottom_draw_flag,
                 HoldT = skill.Cursor.t_hold
             };
         }

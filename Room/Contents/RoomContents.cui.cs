@@ -19,7 +19,7 @@ internal sealed class RoomContentsViewModel : CuiViewModel
     {
         Title = category.Title(),
         Entries = entries,
-        ShowQuantity = !category.IsToggle(),
+        ShowQuantity = !category.IsToggle() && category != RoomCategory.Weather,
         Heading = category.IsToggle() ? CradleNoelsText.cradlenoels_room_disabled : CradleNoelsText.cradlenoels_room_selected
     };
 

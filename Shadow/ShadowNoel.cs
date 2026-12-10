@@ -2,6 +2,7 @@
 using m2d;
 using nel;
 using UnityEngine;
+using XX;
 
 namespace CradleNoels.Shadow
 {
@@ -14,7 +15,7 @@ namespace CradleNoels.Shadow
         public int ID;
         public ShadowNoelProfile Profile;
 
-        public bool ChantMagic;
+        public bool ChantMagic, ChantCompleted;
         public float MagicAgR;
         public float MagicT;
         public STATE CurState;
@@ -24,6 +25,33 @@ namespace CradleNoels.Shadow
         public bool IsAtkO;
 
         public M2Shield.STATE CurShieldState;
+        internal NoelSnapshot RemoteState;
+        internal byte RenderedOutfit = byte.MaxValue;
+        public override bool is_crouch => RemoteState?.IsCrouch ?? base.is_crouch;
+
+        internal void ApplyShield()
+        {
+            var s = RemoteState;
+            if (s == null) return;
+            var shield = Skill.ShE.Shield;
+            shield.stt = CurShieldState;
+            shield.pow = s.ShieldPow;
+            shield.appearable_time = s.ShieldLimit;
+            shield.alpha = s.ShieldAlpha;
+            shield.x = x + s.ShieldCenterX;
+            shield.y = y + s.ShieldCenterY;
+            shield.shiftx = s.ShieldShiftX;
+            shield.shifty = s.ShieldShiftY;
+            shield.scale = s.ShieldScale;
+            shield.Ocd.zagR = s.ShieldTilt;
+            shield.hit_t = s.ShieldHitTime;
+            shield.hit_zagR = s.ShieldHitAngle;
+            shield.bottom_draw_flag = s.ShieldDrawBehind;
+            if (shield.isVisible() && shield.Ed == null) shield.initEffect();
+            else if (!shield.isVisible() && shield.Ed != null) shield.Ed = Mp.remED(shield.Ed);
+        }
+
+        internal readonly System.Collections.Generic.Dictionary<int, MagicReplay> VisualMagic = new();
 
         private PrAnimator AnmN;
         private string lastError;
@@ -109,6 +137,33 @@ namespace CradleNoels.Shadow
 
         public override void refineMoveKey(bool ignore_keypushdown = false) { }
 
+        // The keyboard is the local player's. Without these a puppet would aim, crouch and steer along with it.
+        public override bool isRO(int press = 0, bool ignore_lockmove = false) => false;
+        public override bool isLO(int press = 0, bool ignore_lockmove = false) => false;
+        public override bool isTO(int press = 0) => false;
+        public override bool isBO(int press = 0) => false;
+        public override bool isJumpO(int press = 0) => false;
+        public override bool isRunO() => false;
+        public override bool isRU() => false;
+        public override bool isLU() => false;
+        public override bool isTU() => false;
+        public override bool isBU() => false;
+        public override bool isJumpU() => false;
+        public override bool isRP(int press_max = 1, bool ignore_lockmove = false) => false;
+        public override bool isLP(int press_max = 1, bool ignore_lockmove = false) => false;
+        public override bool isTP(int press_max = 1) => false;
+        public override bool isBP(int press_max = 1) => false;
+        public override bool isJumpPD(int alloc_frame = 1) => false;
+
+        // The gamepad is the local player's too (and the game's own check here needs the portrait a puppet does not have).
+        public override void PadVib(string vib_key, float level = 1f) { }
+
+        /// <summary>Whose attack it is: a thrown shield casts in its own name, and the attack is its owner's.</summary>
+        internal static object OwnerOf(NelAttackInfo attack) =>
+            attack.Caster is M2ShieldHitable shield ? shield.Sld.Mv : attack.Caster;
+
+        internal static bool IsFromPuppet(NelAttackInfo attack) => OwnerOf(attack) is ShadowNoel || attack.AttackFrom is ShadowNoel;
+
         public override bool runUi()
         {
             var tg = this.Mp.TalkTarget_;
@@ -136,19 +191,6 @@ namespace CradleNoels.Shadow
                     state = CurState;
                 }
             }
-            Skill.ShE.Shield.stt = CurShieldState;
-            if (IsEvadeO && state != STATE.SHIELD_BUSH && state != STATE.EVADE)
-            {
-                if (state != STATE.SHIELD_LARIAT)
-                {
-                    Skill.ShE.Shield.activate(false, false);
-                }
-            }
-            else if (state != STATE.SHIELD_LARIAT)
-            {
-                Skill.ShE.Shield.deactivate(false, false);
-            }
-            Skill.ShE.Shield.run(TS);
             try
             {
                 base.runPre();
@@ -157,6 +199,8 @@ namespace CradleNoels.Shadow
             {
                 Report("runPre", ex);
             }
+            // The native skill tick can advance or retract the shield. Draw the owner's phase after that tick.
+            ApplyShield();
         }
 
         public override void runPost()
@@ -184,9 +228,26 @@ namespace CradleNoels.Shadow
             Plugin.Logger.LogWarning($"Shadow Noel {ID} {text}");
         }
 
+        // Attacks pass through allies (and everyone, in a mode without player fights); only opponents can be hit.
         public override HITTYPE getHitType(M2Ray Ray)
         {
-            return HITTYPE.EN;
+            if (Ray?.Caster is NelEnemy enemy && EnemySync.Enabled)
+                return !EnemySync.Isolated && EnemySync.IsOwner(enemy) && MatchFlow.CanTarget(ID) ? HITTYPE.PR : HITTYPE.NONE;
+            return !MatchFlow.IsSpectator(this) && Profile != null && ShadowNoels.AreOpponents(ShadowNoels.LocalProfile.Faction, Profile.Faction) ? HITTYPE.EN : HITTYPE.NONE;
+        }
+
+        /// <summary>Makes a hit visible on this puppet: the red flash and the damage numbers, as on any hit character.</summary>
+        internal void ShowHit(int hpDelta, int mpDelta, M2DmgCounterItem.DC kind)
+        {
+            try
+            {
+                if (hpDelta < 0 || mpDelta < 0) DMGE.TeSetDmgBlink(MGATTR.NORMAL, 30f, 0.9f);
+                setDamageCounter(hpDelta, mpDelta, kind);
+            }
+            catch (Exception ex)
+            {
+                Plugin.Logger.LogDebug("Showing a hit on a puppet: " + ex.Message);
+            }
         }
 
         public override void deactivateFromMap()
@@ -194,30 +255,6 @@ namespace CradleNoels.Shadow
             base.deactivateFromMap();
             // Leaving a map takes the nickname with it, while the Noel itself is carried over to the next map.
             ShadowNoels.ReleaseNameplates(ID);
-        }
-
-        public void ReawakeMagic(MGKIND kind, float t)
-        {
-            Skill.reawakeMagic(kind);
-            Skill.CurMg?.castedTimeResetTo(t);
-        }
-
-        public void SleepMagic()
-        {
-            Skill.CurMg?.Sleep(false);
-        }
-
-        public void KillMagic()
-        {
-            if (Skill.CurMg is null)
-            {
-                return;
-            }
-            Skill.CurMg.close(true);
-            Skill.CurMg.kill(-1f);
-            Skill.OcSlots.clearMagic(Skill.CurMg, false);
-            Skill.CurMg = null;
-            Skill.MagicSel.deactivate();
         }
     }
 }

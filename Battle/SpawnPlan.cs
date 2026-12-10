@@ -6,50 +6,114 @@ using UnityEngine;
 
 namespace CradleNoels.Battle;
 
-/// <summary>
-/// Where each player starts. The same function runs on every machine, so nothing about it is sent. Teams are spread along
-/// the width of the battlefield (far apart), and the members of one team stand next to each other. Without teams every player is a team of one.
-/// </summary>
 internal static class SpawnPlan
 {
-    private const float MemberSpacing = 1.6f;
-    private const float EdgeInset = 1.5f;
+    internal const float StandingOffset = 1.2f;
 
-    /// <summary>The place to stand for a player, or null when the battlefield has no floor to stand on near the planned spot.</summary>
-    internal static Vector2? For(RoomBattlefield field, RoomMatchSettings settings, IReadOnlyList<RoomPlayer> players, int playerId, Map2d map)
+    internal readonly struct Placement
     {
-        int TeamOf(RoomPlayer p) => settings.UsesFactions ? p.Faction : p.Id;
-        var me = players.First(p => p.Id == playerId);
-        var teams = players.Select(TeamOf).Distinct().OrderBy(t => t).ToList();
-        int team = teams.IndexOf(TeamOf(me));
-        var mates = players.Where(p => TeamOf(p) == TeamOf(me)).OrderBy(p => p.Id).ToList();
-        int slot = mates.IndexOf(me);
-
-        var b = field.Bounds;
-        float along = teams.Count > 1 ? 0.12f + 0.76f * team / (teams.Count - 1) : 0.5f;
-        float planned = b.x + b.width * along + (slot - (mates.Count - 1) / 2f) * MemberSpacing;
-        float min = b.xMin + EdgeInset, max = b.xMax - EdgeInset;
-        // The planned column may be a pit or a wall; the nearest column with a floor is used instead.
-        for (int step = 0; step <= (int)b.width; step++)
-        {
-            foreach (int sign in step == 0 ? new[] { 0 } : new[] { 1, -1 })
-            {
-                float x = Mathf.Clamp(planned + sign * step, min, max);
-                int floor = FloorRow(map, (int)x, b);
-                if (floor >= 0) return new Vector2(x, floor - 1.2f);
-            }
-        }
-        return null;
+        internal readonly Vector2 Position;
+        internal readonly Rect Area;
+        internal Placement(Vector2 position, Rect area) { Position = position; Area = area; }
     }
 
-    /// <summary>The first row inside the battlefield, from the top, that is solid ground with two open rows above it; -1 when there is none.</summary>
-    private static int FloorRow(Map2d map, int column, Rect bounds)
+    internal static Placement? For(RoomBattlefield field, RoomMatchSettings settings, IReadOnlyList<RoomPlayer> players, int playerId, Map2d map, out int excluded)
     {
-        for (int row = (int)Math.Ceiling(bounds.yMin) + 2; row < (int)bounds.yMax; row++)
+        var floors = SafeFloors(field.Bounds, map, out excluded);
+        if (floors.Count == 0 && excluded > 0)
         {
-            if (CCON.canFootOn(map.getConfig(column, row)) && !CCON.canFootOn(map.getConfig(column, row - 1)) && !CCON.canFootOn(map.getConfig(column, row - 2)))
-                return row;
+            var expanded = BattleArena.PlayableBounds(field.Bounds);
+            floors = SafeFloors(expanded, map, out _);
+            // A landing must stay above the actual lower wall.
+            floors.RemoveAll(pos => pos.y + StandingOffset > expanded.yMax);
         }
-        return -1;
+        var layout = Layout(field.Bounds, floors, players, settings);
+        return layout.TryGetValue(playerId, out var placement) ? placement : (Placement?)null;
+    }
+
+    internal static List<Vector2> SafeFloors(Rect bounds, Map2d map, out int excluded)
+    {
+        var floors = Floors(bounds, map.clms, map.rows, map.getConfig);
+        var worms = WormWalls.BoundsOn(map);
+        excluded = worms.Count == 0 ? 0 : floors.RemoveAll(p => NearWorm(p, worms));
+        return floors;
+    }
+
+    internal static bool NearWorm(Vector2 position, IReadOnlyList<Rect> worms)
+    {
+        // Check from above Noel's standing head to below the supporting tile. The extra
+        // tile also covers settling on a slope and small movements at the spawn.
+        float surface = position.y + StandingOffset;
+        var clearance = Rect.MinMaxRect(position.x - 1.25f, surface - 3f,
+            position.x + 1.25f, surface + 1.25f);
+        foreach (var wall in worms)
+            if (wall.Overlaps(clearance)) return true;
+        return false;
+    }
+
+    internal static List<Vector2> Floors(Rect bounds, int columns, int rows, Func<int, int, int> config)
+    {
+        var floors = new List<Vector2>();
+        int left = Math.Max(0, (int)Math.Ceiling(bounds.xMin));
+        int right = Math.Min(columns, (int)Math.Floor(bounds.xMax));
+        int top = Math.Max(2, (int)Math.Ceiling(bounds.yMin + StandingOffset));
+        int bottom = Math.Min(rows - 1, (int)Math.Floor(bounds.yMax + 1));
+        for (int x = left; x < right; x++)
+            for (int y = top; y <= bottom; y++)
+            {
+                int foot = config(x, y);
+                if (!CCON.canFootOn(foot) || CCON.isDangerous(foot)) continue;
+                int body = config(x, y - 1), head = config(x, y - 2);
+                if (!CCON.canFootOn(body) && !CCON.isDangerous(body) && !CCON.canFootOn(head) && !CCON.isDangerous(head))
+                    floors.Add(new Vector2(x + .5f, y - StandingOffset));
+            }
+        return floors;
+    }
+
+    internal static Dictionary<int, Placement> Layout(Rect bounds, IReadOnlyList<Vector2> floors, IReadOnlyList<RoomPlayer> players, RoomMatchSettings settings)
+    {
+        // Floors are in map-column/row order. Player IDs break roster ordering ties on every peer.
+        var layout = new Dictionary<int, Placement>();
+        var groups = players.GroupBy(p => settings.HasPlayerCombat ? p.Faction : 0).OrderBy(g => g.Key).ToArray();
+        if (floors.Count == 0 || groups.Length == 0) return layout;
+        var anchors = Anchors(floors, groups.Length, bounds.center);
+        for (int group = 0; group < groups.Length; group++)
+        {
+            Vector2 anchor = anchors[group];
+            var members = groups[group].OrderBy(p => p.Id).ToArray();
+            // Keep teammates on the same landing when possible. Reserve cells closer to another side for that side.
+            var nearby = floors.Where(p => Math.Abs(p.y - anchor.y) <= 1.1f && Math.Abs(p.x - anchor.x) <= 4f
+                    && anchors.All(a => (p - anchor).sqrMagnitude <= (p - a).sqrMagnitude))
+                .OrderBy(p => (p - anchor).sqrMagnitude).Take(members.Length).ToArray();
+            float padding = members.Length > 1 ? 2.5f : 1.5f;
+            float width = Math.Min(bounds.width, nearby.Max(p => p.x) - nearby.Min(p => p.x) + 2 * padding);
+            float x = Math.Clamp(nearby.Min(p => p.x) - padding, bounds.xMin, Math.Max(bounds.xMin, bounds.xMax - width));
+            var area = Rect.MinMaxRect(x, Math.Max(bounds.yMin - 5, nearby.Min(p => p.y) - 4),
+                x + width, Math.Min(bounds.yMax + 1, nearby.Max(p => p.y) + 2));
+            for (int i = 0; i < members.Length; i++)
+                layout.Add(members[i].Id, new Placement(nearby[i % nearby.Length], area));
+        }
+        return layout;
+    }
+
+    private static List<Vector2> Anchors(IReadOnlyList<Vector2> floors, int count, Vector2 center)
+    {
+        if (count == 1) return new List<Vector2> { floors.OrderBy(p => (p - center).sqrMagnitude).First() };
+        Vector2 first = floors[0], second = first;
+        float farthest = -1;
+        for (int i = 0; i < floors.Count; i++)
+            for (int j = i + 1; j < floors.Count; j++)
+            {
+                float distance = (floors[i] - floors[j]).sqrMagnitude;
+                if (distance <= farthest) continue;
+                first = floors[i]; second = floors[j]; farthest = distance;
+            }
+        var anchors = new List<Vector2> { first, second };
+        while (anchors.Count < count)
+        {
+            Vector2 next = floors.OrderByDescending(p => anchors.Min(a => (p - a).sqrMagnitude)).First();
+            anchors.Add(next);
+        }
+        return anchors;
     }
 }

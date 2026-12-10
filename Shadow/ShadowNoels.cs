@@ -212,6 +212,7 @@ namespace CradleNoels.Shadow
             }
             Follow(instance, snapshot);
             Apply(instance, snapshot);
+            instance.Noel.Anm.checkFrameInRunning();
             EnsureLabels(instance);
         }
 
@@ -242,6 +243,7 @@ namespace CradleNoels.Shadow
             {
                 try
                 {
+                    MagicReplay.Kill(noel);
                     var map = noel.Mp;
                     map?.destructPxlAnimByMover(noel);
                     map?.removeMover(noel);
@@ -278,19 +280,33 @@ namespace CradleNoels.Shadow
         private static void Apply(ShadowNoelInstance instance, NoelSnapshot snapshot)
         {
             var noel = instance.Noel;
+            noel.RemoteState = snapshot;
             noel.setAim((AIM)snapshot.Aim);
-            if (noel.Anm is ShadowNoelAnimator animator && animator.pose_title != snapshot.Pose)
+            noel.t_state = snapshot.StateTime;
+            noel.decline = (M2MoverPr.DECL)snapshot.Decline;
+            NoelStatus.Apply(noel.Ser, snapshot.Statuses);
+            noel.Anm.frozen_lv = snapshot.FrozenLevel;
+            noel.Anm.stone_lv = snapshot.StoneLevel;
+            noel.Anm.frz_state = (FrozenSwitcher.FRZ_STATE)snapshot.FrozenState;
+            if (noel.Anm is ShadowNoelAnimator animator && (animator.pose_title != snapshot.Pose || noel.RenderedOutfit != snapshot.Outfit))
             {
                 animator.setPose(snapshot.Pose);
+                noel.RenderedOutfit = snapshot.Outfit;
             }
+            var animation = noel.Anm.getAnimator();
+            int frames = animation.getCurrentSequence()?.countFrames() ?? 0;
+            if (frames > 0 && animation.cframe != snapshot.AnimationFrame)
+                noel.Anm.animReset(Mathf.Clamp(snapshot.AnimationFrame, 0, frames - 1));
+            animation.timescale = snapshot.PlaybackSpeed;
             if (snapshot.MaxHp > 0) noel.maxhp = snapshot.MaxHp;
             if (snapshot.MaxMp > 0) noel.maxmp = snapshot.MaxMp;
-            noel.hp = snapshot.Hp;
+            noel.hp = MatchFlow.IsSpectator(noel) ? noel.maxhp : snapshot.Hp;
             noel.mp = snapshot.Mp;
             SetCane(instance, snapshot);
             noel.CurState = (PR.STATE)snapshot.State;
-            SetHittable(noel, AreOpponents(LocalProfile.Faction, instance.Profile.Faction));
+            SetHittable(noel, !MatchFlow.IsSpectator(noel) && AreOpponents(LocalProfile.Faction, instance.Profile.Faction));
             noel.ChantMagic = snapshot.ChantMagic;
+            noel.ChantCompleted = snapshot.ChantCompleted;
             noel.MagicAgR = snapshot.MagicAgR;
             noel.Skill.mp_hold = snapshot.MagicHold;
             noel.MagicT = snapshot.MagicT;
@@ -299,11 +315,8 @@ namespace CradleNoels.Shadow
             noel.IsAtkO = snapshot.IsAtkO;
             var skill = noel.Skill;
             skill.ShE.evade_t = snapshot.EvadeT;
-            skill.ShE.Shield.shiftx = snapshot.ShieldShiftX;
-            skill.ShE.Shield.shifty = snapshot.ShieldShiftY;
-            skill.ShE.Shield.scale = snapshot.ShieldScale;
-            skill.ShE.Shield.pow = snapshot.ShieldPow;
             noel.CurShieldState = (M2Shield.STATE)snapshot.ShieldState;
+            noel.ApplyShield();
             skill.Cursor.t_hold = snapshot.HoldT;
         }
 
@@ -313,13 +326,15 @@ namespace CradleNoels.Shadow
             string key = snapshot.CaneKey;
             // An unknown key (a mod this machine lacks) would otherwise be looked up every frame.
             if (string.IsNullOrEmpty(key) || key == instance.TriedCane) return;
-            if (skill.getCurrentCaneEquip().GetItem()?.key == key) return;
-            instance.TriedCane = key;
+            var equipped = skill.getCurrentCaneEquip();
+            if (equipped.GetItem()?.key == key && equipped.grade == snapshot.CaneGrade) return;
             NelItem item = NelItem.GetById(key, true);
-            if (item == null) return;
-            CaneManager.CaneItem cane = CaneManager.Get(item, true);
-            if (cane == null) return;
-            if (skill.getCurrentCaneEquip().cane_key == cane.key) return;
+            CaneManager.CaneItem cane = item == null ? null : CaneManager.Get(item, true);
+            if (cane == null)
+            {
+                instance.TriedCane = key;
+                return;
+            }
             skill.switchCane(cane, (byte)snapshot.CaneGrade, false);
         }
 
