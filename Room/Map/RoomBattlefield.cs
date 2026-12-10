@@ -48,7 +48,7 @@ internal sealed class RoomBattlefield
         "mount_spider_coroseum" => "BOSS_SPIDER_0",
         _ => null
     };
-    internal bool IsBoss => BossKey != null;
+    internal bool IsBoss => Label != null && BossKey != null;
     internal IReadOnlyList<string> EnemyKeys { get; }
     public string Layer { get; }
     public string Label { get; }

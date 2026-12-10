@@ -69,7 +69,13 @@ internal static class MatchFlow
     internal static bool CanTarget(int id) => round?.CanAttack(id) == true;
     internal static bool Spectating => round?.Spectator == true;
     internal static bool IsSpectator(PR pr) => pr is ShadowNoel puppet ? round?.IsOut(puppet.ID) == true : Spectating && pr == ShadowNoels.LocalPlayer;
-    private static bool transitionRequested, leaveRequested, abandonWorld;
+    private static bool transitionRequested, leaveRequested;
+    // A world that has to be left once it has finished loading, and the reason to show on the title screen.
+    private static bool exitPending;
+    private static string exitNotice;
+    private static int readyFrames;
+    // Whether the last round had anyone to fight: a series whose players all share a side is still worth playing.
+    private static bool hadOpponents;
 
     private static void RequestTransition()
     {
@@ -105,7 +111,7 @@ internal static class MatchFlow
             if (!matchWorld) return;
             worldStarted = true;
             // The match ended while this world was still loading, when there was no game to leave yet.
-            if (!Active) abandonWorld = true;
+            if (!Active && !exitPending) ExitWhenLoaded(titleNotice);
         };
         // Back at the title screen the match is over, however it ended.
         CLAPI.Game.Callbacks.WorldEnded += (_, _) =>
@@ -115,7 +121,7 @@ internal static class MatchFlow
                 if (!worldStarted) return;
                 Stop("the world ended");
             }
-            abandonWorld = false;
+            exitPending = false;
             matchWorld = false;
         };
     }
@@ -126,7 +132,7 @@ internal static class MatchFlow
         Stop("a new match began");
         MatchDriver.Ensure();
         session = started;
-        transitionRequested = leaveRequested = abandonWorld = false;
+        transitionRequested = leaveRequested = exitPending = false;
         matchWorld = true;
         incomingHits.Clear();
         shownDamage.Clear();
@@ -180,7 +186,8 @@ internal static class MatchFlow
         session.MagicReceived += OnMagic;
         Plugin.Logger.LogInfo($"Match begins: {(room.IsHost ? "host" : "client")}, {room.Players.Count} players, battlefield {field?.MapKey ?? "none"}.");
         // Opponents can leave between two rounds, while nothing here is watching the roster.
-        if (session.RoundIndex > 0 && field?.Simulation != true && !HasOpponents())
+        bool opposed = HasOpponents();
+        if (session.RoundIndex > 0 && field?.Simulation != true && hadOpponents && !opposed)
         {
             // Still on the title screen: there is no game to leave, only the reason to show.
             Stop("no opponents are left");
@@ -188,6 +195,7 @@ internal static class MatchFlow
             titleNoticeFrames = 0;
             matchWorld = false;
         }
+        hadOpponents = opposed;
     }
 
     /// <summary>Resets the game state for a new game; it then starts in the battlefield's map instead of the opening (see <see cref="ApplyFirstMap"/>).</summary>
@@ -209,8 +217,24 @@ internal static class MatchFlow
         pendingExit = notice;
     }
 
+    private static void ExitWhenLoaded(string notice)
+    {
+        exitPending = true;
+        exitNotice = notice;
+        readyFrames = 0;
+    }
+
+    /// <summary>The game has built its world and the player is in it.</summary>
+    private static bool Loaded(NelM2DBase game) => !game.transferring_game_stopping && game.curMap?.getKeyPr() is PR;
+
     private static void ExitToTitle(string notice)
     {
+        // Quitting a half loaded world leaves the game unable to load the next one.
+        if (M2DBase.Instance is NelM2DBase loading && !Loaded(loading))
+        {
+            ExitWhenLoaded(notice);
+            return;
+        }
         titleNotice = notice;
         titleNoticeFrames = 0;
         try
@@ -326,7 +350,7 @@ internal static class MatchFlow
         }
         if (e.NewItems != null) foreach (RoomPlayer p in e.NewItems.OfType<RoomPlayer>().Where(p => !p.IsLocal)) ShadowNoels.Add(p.Id, ProfileOf(p));
         // In the simulator the lobby stays open with whoever is left; the panel shows the roster.
-        if (someoneLeft && !session.HostLeftAlone && !Settled && !(Fighting && round != null) && !HasOpponents() && field?.Simulation != true)
+        if (someoneLeft && !session.HostLeftAlone && !Settled && !(Fighting && round != null) && hadOpponents && !HasOpponents() && field?.Simulation != true)
             EndMatch("no opponents are left", Localization.CradleNoelsText.cradlenoels_match_no_opponents);
     }
 
@@ -473,10 +497,12 @@ internal static class MatchFlow
             ExitToTitle(notice);
             return;
         }
-        if (abandonWorld)
+        if (exitPending)
         {
-            abandonWorld = false;
-            ExitToTitle(titleNotice);
+            // A moment after the player appears, so that the rest of the loading is done too.
+            if (M2DBase.Instance is NelM2DBase world && (!Loaded(world) || ++readyFrames < 30)) return;
+            exitPending = false;
+            ExitToTitle(exitNotice);
             return;
         }
         if (session == null) return;

@@ -37,6 +37,8 @@ internal static class SimBattlePanel
     internal static bool ReturnPending { get; set; }
     private static bool mapInputOff, entering, dialogWasOpen;
     private static CradleLoader.UI.CuiDialogHandle dialog;
+    // The frame the cancel key asked for the confirm dialog, or -1.
+    private static int askFrame = -1;
     private static readonly HashSet<aBtn> hiddenRows = new();
     private const string StartKey = "_smnc_generate_pr";
 
@@ -50,6 +52,7 @@ internal static class SimBattlePanel
         Owner = creator;
         SimBattle.Creator = creator;
         Placing = ReturnPending = mapInputOff = dialogWasOpen = false;
+        askFrame = -1;
         entering = true;
         placed = null;
         hiddenRows.Clear();
@@ -156,11 +159,20 @@ internal static class SimBattlePanel
             creator.changeState(State);
         // The key that closes a dialog must not open the next one.
         bool dialogOpen = dialog?.IsOpen == true;
-        if (creator.state == State && !dialogOpen && !dialogWasOpen && !ChatOverlay.BlocksInput && IN.isCancelPD())
+        if (askFrame >= 0 && UnityEngine.Time.frameCount > askFrame)
+        {
+            // A frame later: a dialog opened on the press itself reads the same press and closes at once.
+            askFrame = -1;
+            if (creator.state == State && !dialogOpen)
+            {
+                if (SimBattle.IsHost) AskReturnToRoom();
+                else AskLeave();
+            }
+        }
+        else if (askFrame < 0 && creator.state == State && !dialogOpen && !dialogWasOpen && !ChatOverlay.BlocksInput && IN.isCancelPD())
         {
             SND.Ui.play("cancel");
-            if (SimBattle.IsHost) AskReturnToRoom();
-            else AskLeave();
+            askFrame = UnityEngine.Time.frameCount;
         }
         dialogWasOpen = dialogOpen;
     }
