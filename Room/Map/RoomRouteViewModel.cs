@@ -43,15 +43,7 @@ internal sealed class RoomRouteViewModel : CuiViewModel, IBattlefieldPreview
         PreviousCommand = new CuiCommand(() => Select(index - 1), () => index > 0);
         NextCommand = new CuiCommand(() => Select(index + 1), () => index < Count - 1);
         AddCommand = new CuiCommand(() => TitleFlow.RequestRoundMap(true), () => EditCustom);
-        AddBossCommand = new CuiCommand(() => TitleFlow.RequestRoundMap(true, boss: true), () => EditBoss);
-        ToggleBossCommand = new CuiCommand(() =>
-        {
-            settings.BossRounds = !settings.BossRounds;
-            ReloadAt(Math.Min(index, Count - 1));
-            OnPropertyChanged(nameof(BossToggleLabel));
-            OnPropertyChanged(nameof(DefaultStages));
-        }, () => CanEdit && ShowBossToggle);
-        MapCommand = new CuiCommand(() => TitleFlow.RequestRoundMap(false, Slot.Battlefield.IsBoss && settings.UsesEnemies), () => CanEdit && Slot != null);
+        MapCommand = new CuiCommand(() => TitleFlow.RequestRoundMap(false), () => CanEdit && Slot != null);
         EnemiesCommand = new CuiCommand(TitleFlow.RequestEnemies, () => CustomEnemies && Slot != null && !Slot.Encounter.UseNative);
         WeatherCommand = new CuiCommand(TitleFlow.RequestWeather, () => Slot != null);
         ToggleEnemiesCommand = new CuiCommand(() =>
@@ -78,10 +70,8 @@ internal sealed class RoomRouteViewModel : CuiViewModel, IBattlefieldPreview
     private int Count => settings.RoundCount;
     public bool CanEdit { get; }
     public bool EditCustom => CanEdit && IsCustom;
-    public bool EditBoss => EditCustom && settings.UsesEnemies;
     public bool ViewCustom => !CanEdit && IsCustom;
-    public bool CustomEnemies => IsCustom && settings.UsesEnemies && Slot?.Battlefield.IsBoss != true;
-    public bool BossRound => round?.IsBoss == true;
+    public bool CustomEnemies => IsCustom && settings.UsesEnemies;
     public bool EditCustomEnemies => CanEdit && CustomEnemies;
     public bool ViewCustomEnemies => !CanEdit && CustomEnemies;
     public bool DefaultEnemies => IsDefault && settings.UsesEnemies;
@@ -103,9 +93,7 @@ internal sealed class RoomRouteViewModel : CuiViewModel, IBattlefieldPreview
     {
         Selected.Location, Selected.Grade == 0 ? null : $"{CradleNoelsText.cradlenoels_route_grade} {Selected.Grade}"
     }.Where(text => !string.IsNullOrWhiteSpace(text)));
-    public bool ShowBossToggle => DefaultEnemies || RandomEnemies;
-    public string BossToggleLabel => (settings.BossRounds ? "☑ " : "☐ ") + CradleNoelsText.cradlenoels_route_bossrounds;
-    public string DefaultStages => DefaultEnemies && settings.BossRounds ? $"1 → 2 → 3 → 4 → {CradleNoelsText.cradlenoels_route_boss}" : "1 → 2 → 3 → 4";
+    public string DefaultStages => "1 → 2 → 3 → 4";
     public string EnemyMode => Slot?.Encounter.UseNative == false
         ? CradleNoelsText.cradlenoels_route_custom_enemies : CradleNoelsText.cradlenoels_route_native;
     public string EnemySummary
@@ -164,8 +152,6 @@ internal sealed class RoomRouteViewModel : CuiViewModel, IBattlefieldPreview
     public CuiCommand PreviousCommand { get; }
     public CuiCommand NextCommand { get; }
     public CuiCommand AddCommand { get; }
-    public CuiCommand AddBossCommand { get; }
-    public CuiCommand ToggleBossCommand { get; }
     public CuiCommand MapCommand { get; }
     public CuiCommand ToggleEnemiesCommand { get; }
     public CuiCommand EnemiesCommand { get; }
@@ -245,7 +231,6 @@ internal sealed class RoomRouteViewModel : CuiViewModel, IBattlefieldPreview
         OnPropertyChanged(nameof(CustomEnemies));
         OnPropertyChanged(nameof(EditCustomEnemies));
         OnPropertyChanged(nameof(ViewCustomEnemies));
-        OnPropertyChanged(nameof(BossRound));
         OnPropertyChanged(nameof(WeatherSummary));
         WeatherCommand.RaiseCanExecuteChanged();
         EnemiesCommand.RaiseCanExecuteChanged();

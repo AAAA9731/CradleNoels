@@ -1848,31 +1848,4 @@ Click the right button below to configure. Otherwise will use the default spawn 
     <Value Lang="ko-kr"><![CDATA[마나 게이지 균열 (0-21)]]></Value>
     <Value Lang="th"><![CDATA[รอยแตกของแถบมานา (0-21)]]></Value>
   </Entry>
-  <Entry Key="cradlenoels_route_boss">
-    <Neutral>Boss</Neutral>
-    <Value Lang="_">ボス戦</Value>
-    <Value Lang="en">Boss</Value>
-    <Value Lang="zh-cn">Boss 战</Value>
-    <Value Lang="zh-tc">Boss 戰</Value>
-    <Value Lang="ko-kr">보스전</Value>
-    <Value Lang="th">ศึกบอส</Value>
-  </Entry>
-  <Entry Key="cradlenoels_route_appendboss">
-    <Neutral>Add boss fight</Neutral>
-    <Value Lang="_">ボス戦を追加</Value>
-    <Value Lang="en">Add boss fight</Value>
-    <Value Lang="zh-cn">添加 Boss 战</Value>
-    <Value Lang="zh-tc">新增 Boss 戰</Value>
-    <Value Lang="ko-kr">보스전 추가</Value>
-    <Value Lang="th">เพิ่มศึกบอส</Value>
-  </Entry>
-  <Entry Key="cradlenoels_route_bossrounds">
-    <Neutral>Boss rounds</Neutral>
-    <Value Lang="_">ボス戦を含める</Value>
-    <Value Lang="en">Boss rounds</Value>
-    <Value Lang="zh-cn">启用 Boss 房</Value>
-    <Value Lang="zh-tc">啟用 Boss 房</Value>
-    <Value Lang="ko-kr">보스전 포함</Value>
-    <Value Lang="th">รวมศึกบอส</Value>
-  </Entry>
 </CradleLoader.Lang>

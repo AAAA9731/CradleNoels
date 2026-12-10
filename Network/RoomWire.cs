@@ -114,7 +114,7 @@ internal sealed class RoomWireCatalog
 
 internal static class RoomWire
 {
-    internal const string Protocol = "CradleNoels/lobby/25";
+    internal const string Protocol = "CradleNoels/lobby/26";
 
     internal static void WriteSettings(NetDataWriter w, RoomMatchSettings s)
     {
@@ -150,7 +150,6 @@ internal static class RoomWire
         w.Put(s.StartHp);
         w.Put(s.StartMp);
         w.Put(s.StartCrack);
-        w.Put(s.BossRounds);
     }
 
     private static void WriteEntries(NetDataWriter writer, IList<RoomConfigEntry> entries)
@@ -193,7 +192,6 @@ internal static class RoomWire
         config.StartHp = reader.GetInt();
         config.StartMp = reader.GetInt();
         config.StartCrack = reader.GetInt();
-        config.BossRounds = reader.GetBool();
         CheckEnd(reader);
         config.Apply(target, content);
     }

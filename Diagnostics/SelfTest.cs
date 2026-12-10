@@ -260,10 +260,8 @@ namespace CradleNoels
             }
 
             var catalog = new Network.RoomWireCatalog(RoomBattlefield.Load, category => RoomCatalog.Read(category));
-            settings.BossRounds = false;
             void Compare(RoomMatchSettings copy, string via)
             {
-                if (copy.BossRounds != settings.BossRounds) throw new Exception($"Boss toggle changed through {via}");
                 foreach (var category in catalogs.Keys)
                 {
                     var expected = settings.ListFor(category).Select(e => (e.Kind, e.Key, e.Quantity));
@@ -279,14 +277,13 @@ namespace CradleNoels
 
             // Presets saved before these lists existed have no such properties.
             var old = Newtonsoft.Json.Linq.JObject.Parse(System.Text.Encoding.UTF8.GetString(json));
-            foreach (var name in new[] { "disabledPlugins", "disabledSkills", "disabledMagic", "startHp", "startMp", "startCrack", "bossRounds" }) old.Remove(name);
+            foreach (var name in new[] { "disabledPlugins", "disabledSkills", "disabledMagic", "startHp", "startMp", "startCrack" }) old.Remove(name);
             var legacy = new RoomMatchSettings();
             Network.MatchConfiguration.Decode(System.Text.Encoding.UTF8.GetBytes(old.ToString())).Apply(legacy, catalog);
             if (legacy.DisabledPlugins.Count + legacy.DisabledSkills.Count + legacy.DisabledMagic.Count != 0)
                 throw new Exception("An old preset did not decode as nothing disabled");
             if (legacy.StartHp != 100 || legacy.StartMp != 100 || legacy.StartCrack != 0)
                 throw new Exception("An old preset did not decode as the default starting state");
-            if (!legacy.BossRounds) throw new Exception("An old preset did not enable Boss rounds by default");
 
             var writer = new LiteNetLib.Utils.NetDataWriter();
             Network.RoomWire.WriteSettings(writer, settings);
@@ -942,28 +939,16 @@ namespace CradleNoels
             var settings = new RoomMatchSettings { MainMode = GameMode.PvPvE, Rounds = 96 };
             var plan = new RoomRotation(settings, areas, 722);
             var firstTier = new HashSet<string>();
-            int ordinary = 0;
-            var bossRounds = new List<int>();
             for (int i = 0; i < plan.Count; i++)
             {
                 var round = plan.RoundAt(i);
-                if (round.IsBoss)
-                {
-                    bossRounds.Add(i + 1);
-                    if (round.Map.Region != (i == 4 ? "forest" : "mount")) throw new Exception("Wrong default Boss");
-                    continue;
-                }
-                if (round.Map.Region != (ordinary % 8 < 4 ? "forest" : "mount") || round.Map.Grade != ordinary % 4 + 1 ||
+                if (round.IsBoss || round.Map.Region != (i % 8 < 4 ? "forest" : "mount") || round.Map.Grade != i % 4 + 1 ||
                     round.Enemies != null || plan.RoundAt(i).Map != round.Map)
                     throw new Exception($"Wrong default encounter at round {i + 1}");
-                if (ordinary++ % 8 == 0) firstTier.Add(round.Map.Label);
+                if (i % 8 == 0) firstTier.Add(round.Map.Label);
             }
-            if (!bossRounds.SequenceEqual(new[] { 5, 10 }) || ordinary != 96) throw new Exception("Default Boss positions or round count");
+            if (plan.Count != 96) throw new Exception("Default route round count");
             if (firstTier.Count < 2) throw new Exception("Default route never varied its first battlefield");
-            settings.BossRounds = false;
-            plan = new RoomRotation(settings, areas, 722);
-            if (plan.Count != 96 || Enumerable.Range(0, plan.Count).Any(i => plan.RoundAt(i).IsBoss))
-                throw new Exception("Default route ignored the Boss toggle");
 
             settings.Mode = RotationMode.Random;
             settings.MinStrength = 2;
@@ -983,13 +968,6 @@ namespace CradleNoels
                 if (!grades.SetEquals(variation == 0 ? new[] { 3 } : new[] { 2, 3, 4 }))
                     throw new Exception("Randomness or grade bounds failed");
             }
-            settings.BossRounds = true;
-            plan = new RoomRotation(settings, areas, 25);
-            var randomBosses = Enumerable.Range(0, plan.Count).Where(i => plan.RoundAt(i).IsBoss).ToArray();
-            if (randomBosses.Length == 0 || randomBosses.All(i => i is 4 or 9) || plan.Count != settings.Rounds)
-                throw new Exception("Random Boss route uses fixed slots or excludes Boss maps");
-            settings.BossRounds = false;
-
             settings.Mode = RotationMode.Custom;
             var slot = new RoomRoundSlot(areas[0]);
             settings.Sequence.Add(slot);
@@ -1007,11 +985,6 @@ namespace CradleNoels
             if (plan.Count != 2 || plan.RoundAt(0).Enemies != null || plan.RoundAt(1).Enemies["test"] != 7 ||
                 settings.CreateRotation(areas).RoundAt(1).Enemies.Count != 0)
                 throw new Exception("Per-round overrides, map restoration, ordering or empty encounter failed");
-            settings.Sequence.Add(new RoomRoundSlot(areas.First(a => a.IsBoss)));
-            plan = settings.CreateRotation(areas);
-            if (!plan.RoundAt(2).IsBoss || plan.RoundAt(2).Enemies != null)
-                throw new Exception("Custom Boss round requires the automatic Boss toggle");
-
             foreach (EnemySpawnMode mode in Enum.GetValues(typeof(EnemySpawnMode)))
             {
                 settings.SpawnMode = mode;

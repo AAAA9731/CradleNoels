@@ -74,7 +74,6 @@ namespace CradleNoels.Room
         }
 
         private int rounds = 8;
-        private bool bossRounds = true;
         private RotationMode mode;
         private bool onlyLocalEnemyTargets = true;
         public bool OnlyLocalEnemyTargets
@@ -184,18 +183,11 @@ namespace CradleNoels.Room
             }
         }
 
-        public bool BossRounds
-        {
-            get => bossRounds;
-            set { if (Set(ref bossRounds, value)) OnPropertyChanged(nameof(RoundCount)); }
-        }
-
         internal ObservableCollection<RoomRoundSlot> Sequence { get; } = [];
         public int RoundCount => Mode switch
         {
             RotationMode.Custom => Sequence.Count,
             RotationMode.Simulation => 1,
-            RotationMode.Default when UsesEnemies && BossRounds => Rounds + (Rounds >= 4 ? 1 : 0) + (Rounds >= 8 ? 1 : 0),
             _ => Rounds
         };
 

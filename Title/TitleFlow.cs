@@ -118,12 +118,9 @@ namespace CradleNoels.Title
 
         internal static void RequestRoute() => roomEditorRequested = RoomEditor.Route;
 
-        private static bool pickBossRound;
-
-        internal static void RequestRoundMap(bool append, bool boss = false)
+        internal static void RequestRoundMap(bool append)
         {
             appendRound = append;
-            pickBossRound = boss;
             roomEditorRequested = RoomEditor.Map;
         }
 
@@ -539,7 +536,7 @@ namespace CradleNoels.Title
                     case RoomEditor.Map:
                         bool append = appendRound;
                         roomEditor = new ROOMMAP { ViewModel = new RoomMapViewModel(append ? null : route.Slot.Battlefield,
-                            route.Areas.Where(map => map.IsBoss == pickBossRound).ToArray(), map => route.ApplyMap(map, append)) };
+                            route.Areas.Where(map => !map.IsBoss).ToArray(), map => route.ApplyMap(map, append)) };
                         break;
                     case RoomEditor.Weather:
                         if (route?.Slot == null) return;

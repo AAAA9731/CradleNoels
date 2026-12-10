@@ -3,8 +3,6 @@
   <Text X="20" Y="8" Width="228" Height="32" Size="18" Text="{Binding Title}" Color="554C4AFF" />
   <Text X="248" Y="8" Width="89" Height="32" Align="Right" Size="14" Text="{Binding Position}" Color="554C4AFF" />
   <Button X="356" Y="8" Width="155" Height="32" Skin="normal" Visible="{Binding EditCustom}" Text="&amp;&amp;cradlenoels_route_append" Command="{Binding AddCommand}" />
-  <Button X="521" Y="8" Width="157" Height="32" Skin="normal" Visible="{Binding EditBoss}" Text="&amp;&amp;cradlenoels_route_appendboss" Command="{Binding AddBossCommand}" />
-  <Button X="521" Y="8" Width="157" Height="32" Skin="normal" Visible="{Binding ShowBossToggle}" Text="{Binding BossToggleLabel}" Command="{Binding ToggleBossCommand}" />
   <Button X="698" Y="8" Width="130" Height="32" Skin="normal" Text="&amp;&amp;cradlenoels_room_back" Command="{Binding BackCommand}" />
   <Separator X="0" Y="54" MarginBefore="0" MarginAfter="0" DrawWidthRate="1" Color="554C4A80" />
 
@@ -23,7 +21,6 @@
 
   <Text X="20" Y="152" Width="378" Height="32" Size="16" Text="{Binding MapName}" Color="554C4AFF" />
   <Image Name="Panorama" X="20" Y="200" Width="378" Height="144" />
-  <Text X="20" Y="180" Width="378" Height="17" Size="12" Text="&amp;&amp;cradlenoels_route_boss" Visible="{Binding BossRound}" Color="554C4AFF" />
   <Text X="20" Y="360" Width="378" Height="32" Size="13" Text="{Binding Location}" Color="554C4ACC" />
   <Text X="422" Y="152" Width="1" Height="240" Text="" BackgroundColor="554C4A60" />
 

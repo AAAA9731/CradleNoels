@@ -30,7 +30,6 @@ internal sealed class MatchConfiguration
     public EnemySpawnMode SpawnMode { get; set; }
     public bool OnlyLocalEnemyTargets { get; set; } = true;
     public int Rounds { get; set; }
-    [JsonProperty(Required = Required.Default)] public bool BossRounds { get; set; } = true;
     public bool UnlockDangerCap { get; set; }
     public int InitialDanger { get; set; }
     // Added after the first presets were saved: a missing value means no growth and no time limit change.
@@ -80,7 +79,7 @@ internal sealed class MatchConfiguration
         {
             Version = 1, Seed = s.NextMatchSeed, MainMode = s.MainMode, Assignment = s.Assignment,
             FactionCount = s.FactionCount, RoundOrder = preset ? s.RouteMode : s.Mode, SpawnMode = s.SpawnMode, Rounds = s.Rounds, OnlyLocalEnemyTargets = s.OnlyLocalEnemyTargets,
-            InitialDanger = s.InitialDanger, UnlockDangerCap = s.UnlockDangerCap, BossRounds = s.BossRounds,
+            InitialDanger = s.InitialDanger, UnlockDangerCap = s.UnlockDangerCap,
             DangerPerRound = s.DangerPerRound, SimUnlimitedTime = s.SimUnlimitedTime,
             StartHp = s.StartHp, StartMp = s.StartMp, StartCrack = s.StartCrack,
             MinStrength = s.MinStrength, MaxStrength = s.MaxStrength, Randomness = s.Randomness,
@@ -147,7 +146,6 @@ internal sealed class MatchConfiguration
         target.SpawnMode = SpawnMode;
         target.OnlyLocalEnemyTargets = OnlyLocalEnemyTargets;
         target.Rounds = Rounds;
-        target.BossRounds = BossRounds;
         target.UnlockDangerCap = UnlockDangerCap;
         target.InitialDanger = InitialDanger;
         target.DangerPerRound = DangerPerRound;
@@ -164,7 +162,8 @@ internal sealed class MatchConfiguration
         Replace(target.DisabledSkills, skills);
         Replace(target.DisabledMagic, magic);
         target.Sequence.Clear();
-        foreach (var slot in slots) target.Sequence.Add(slot);
+        // Boss rounds are switched off; a saved route from before can still name their battlefields.
+        foreach (var slot in slots) if (!slot.Battlefield.IsBoss) target.Sequence.Add(slot);
     }
 
     private static void Replace(System.Collections.ObjectModel.ObservableCollection<RoomConfigEntry> target, List<RoomConfigEntry> entries)
