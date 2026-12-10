@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace CradleNoels.Room.Map;
 
-internal enum RotationMode { Default, Custom, Random }
+internal enum RotationMode { Default, Custom, Random, Simulation }
 internal enum EnemySpawnMode { StarterOnly, SmartAverage, Independent }
 
 // Each occurrence in the sequence owns its own overrides, including when two rounds share a map.
@@ -43,6 +43,7 @@ internal sealed class BattleRound
     }
 
     internal RoomBattlefield Map { get; }
+    internal bool IsBoss => Map.IsBoss && Enemies == null;
     // null delegates the entire encounter to the original summoner. An empty override is pure PvP.
     internal IReadOnlyDictionary<string, int> Enemies { get; }
 }
@@ -52,6 +53,7 @@ internal sealed class RoomRotation
     private static readonly IReadOnlyDictionary<string, int> NoEnemies =
         new ReadOnlyDictionary<string, int>(new Dictionary<string, int>());
     private readonly bool usesEnemies;
+    private readonly bool automaticBosses;
     private readonly RotationMode mode;
     private readonly EnemySpawnMode spawnMode;
     private readonly int seed;
@@ -60,46 +62,66 @@ internal sealed class RoomRotation
     private readonly Dictionary<(string, int), RoomBattlefield[]> regions;
     private readonly Dictionary<int, RoomBattlefield[]> tiers;
     private readonly int[] strengths;
+    private readonly RoomBattlefield[] bosses;
+    private readonly int normalMapCount;
     internal int Count { get; }
 
     internal RoomRotation(RoomMatchSettings settings, IReadOnlyList<RoomBattlefield> catalog, int seed)
     {
         this.seed = seed;
         usesEnemies = settings.UsesEnemies;
+        automaticBosses = usesEnemies && settings.BossRounds;
         mode = settings.Mode;
         spawnMode = settings.SpawnMode;
         variation = settings.Randomness;
         Count = settings.RoundCount;
+        if (mode == RotationMode.Simulation) return;
         if (mode == RotationMode.Custom)
         {
-            custom = settings.Sequence.Select(slot => new BattleRound(slot.Battlefield, !usesEnemies ? NoEnemies : slot.Encounter.UseNative
+            custom = settings.Sequence.Select(slot => new BattleRound(slot.Battlefield, !usesEnemies ? NoEnemies : slot.Battlefield.IsBoss || slot.Encounter.UseNative
                 ? null : slot.Encounter.Enemies.ToDictionary(e => e.Key, e => e.Quantity), MapWeather.Mask(slot.Encounter.Weather))).ToArray();
             return;
         }
+        bosses = automaticBosses ? catalog.Where(m => m.IsBoss).ToArray() : [];
         if (mode == RotationMode.Default)
         {
-            regions = catalog.Where(m => m.Grade > 0).GroupBy(m => (m.Region, m.Grade))
+            regions = catalog.Where(m => m.Grade > 0 && !m.IsBoss).GroupBy(m => (m.Region, m.Grade))
                 .ToDictionary(g => g.Key, g => g.ToArray());
             return;
         }
         tiers = catalog.Where(m => m.Grade >= settings.MinStrength && m.Grade <= settings.MaxStrength &&
-                (!usesEnemies || m.EnemyKeys.Count > 0) && !m.EnemyKeys.Any(k => k.StartsWith("BOSS_", StringComparison.Ordinal)))
+                (!usesEnemies || m.EnemyKeys.Count > 0) && !m.IsBoss)
             .GroupBy(m => m.Grade).ToDictionary(g => g.Key, g => g.ToArray());
         strengths = tiers.Keys.OrderBy(g => g).ToArray();
+        normalMapCount = tiers.Values.Sum(maps => maps.Length);
     }
 
     internal BattleRound RoundAt(int index)
     {
         if (index < 0 || index >= Count) throw new ArgumentOutOfRangeException(nameof(index));
         if (mode == RotationMode.Custom) return custom[index];
-        // A host seed fixes each round independently, so browsing backwards cannot reroll a match.
-        var rng = new Random(unchecked(seed + index * 16777619));
+        if (mode == RotationMode.Simulation) return new BattleRound(RoomBattlefield.Garage, usesEnemies ? null : NoEnemies);
         if (mode == RotationMode.Default)
         {
-            int stage = index % 8;
+            if (automaticBosses && index is 4 or 9)
+            {
+                string region = index == 4 ? "forest" : "mount";
+                return new BattleRound(bosses.Single(m => m.Region == region), null);
+            }
+            int ordinary = index - (automaticBosses && index > 4 ? 1 : 0) - (automaticBosses && index > 9 ? 1 : 0);
+            int stage = ordinary % 8;
             var maps = regions[(stage < 4 ? "forest" : "mount", stage % 4 + 1)];
-            return new BattleRound(maps[rng.Next(maps.Length)], usesEnemies ? null : NoEnemies);
+            var ordinaryRoll = new Random(unchecked(seed + ordinary * 16777619));
+            return new BattleRound(maps[ordinaryRoll.Next(maps.Length)], usesEnemies ? null : NoEnemies);
         }
+        // The Boss draw is independent of the roll for the ordinary map at this position.
+        if (bosses.Length > 0)
+        {
+            var bossRoll = new Random(unchecked((seed ^ 0x5f356495) + index * 16777619));
+            int pick = bossRoll.Next(normalMapCount + bosses.Length);
+            if (pick < bosses.Length) return new BattleRound(bosses[pick], null);
+        }
+        var rng = new Random(unchecked(seed + index * 16777619));
         int tier = RollStrength(rng);
         var choices = tiers[tier];
         var map = choices[rng.Next(choices.Length)];
@@ -141,8 +163,17 @@ internal sealed class RoomRotation
         {
             EnemySpawnMode.StarterOnly => isHost ? configured : 0,
             EnemySpawnMode.SmartAverage when participants > 1 =>
-                (int)Math.Ceiling(configured * ((1f + 0.25f * (participants - 1)) / participants)),
+                (int)Math.Ceiling(configured * (SmartScale(participants) / participants)),
             _ => configured
         };
     }
+
+    internal static float EncounterScale(EnemySpawnMode mode, int participants) => mode switch
+    {
+        EnemySpawnMode.SmartAverage => SmartScale(participants),
+        EnemySpawnMode.Independent => participants,
+        _ => 1f
+    };
+
+    private static float SmartScale(int participants) => 1f + 0.25f * (participants - 1);
 }

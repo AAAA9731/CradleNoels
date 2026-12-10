@@ -1,8 +1,24 @@
 ﻿using HarmonyLib;
 using nel;
+using m2d;
 using UnityEngine;
 
 namespace CradleNoels.Patches;
+
+[HarmonyPatch(typeof(M2MapLayer), nameof(M2MapLayer.fineCheckFlag))]
+internal static class Patch_BossArenaLayer
+{
+    private static void Postfix(M2MapLayer __instance, ref bool ___unloaded_)
+    {
+        var round = MatchFlow.CurrentRound;
+        if (!___unloaded_ || round?.IsBoss != true ||
+            __instance.Mp.key != round.Map.MapKey || __instance.name != round.Map.Layer) return;
+
+        // Nusi's native summon layer is gated by story progress, which starts at zero in a match.
+        ___unloaded_ = false;
+        __instance.getLayerMeta().is_chip_arrangeable = false;
+    }
+}
 
 [HarmonyPatch(typeof(M2PrSkill), nameof(M2PrSkill.magic_chant_completed), MethodType.Getter)]
 internal static class Patch_ShadowChantCompleted

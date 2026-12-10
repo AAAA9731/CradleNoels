@@ -22,11 +22,14 @@ namespace CradleNoels.Battle;
 /// </summary>
 internal static class MatchFlow
 {
-    private enum Phase { None, Loading, Countdown, Fight }
+    private enum Phase { None, Loading, Setup, Countdown, Fight }
 
     internal const int CountdownSeconds = 5;
     internal const int RoundSeconds = 180;
+    // Zero is no limit: a Boss round lasts until the Boss or the team is down.
+    internal static int RoundDuration(bool boss) => boss ? 0 : RoundSeconds;
     private const float PoseInterval = 1f / 20f;
+    private const float LoadTimeout = 60f;
     private const int SettleFrames = 45;
     private const int MapRetryFrames = 300;
 
@@ -38,6 +41,7 @@ internal static class MatchFlow
     private static BattleArena arena;
     private static UiMgmTimer timer;
     private static bool worldStarted, placed, reported, warnedEvent, equipped;
+    private static float reportedAt;
     private static int framesInWorld, framesSincePlaced, framesWrongMap;
     private static float nextPose;
     private static NoelSnapshot lastPose;
@@ -65,7 +69,7 @@ internal static class MatchFlow
     internal static bool CanTarget(int id) => round?.CanAttack(id) == true;
     internal static bool Spectating => round?.Spectator == true;
     internal static bool IsSpectator(PR pr) => pr is ShadowNoel puppet ? round?.IsOut(puppet.ID) == true : Spectating && pr == ShadowNoels.LocalPlayer;
-    private static bool transitionRequested;
+    private static bool transitionRequested, leaveRequested;
 
     private static void RequestTransition()
     {
@@ -139,7 +143,8 @@ internal static class MatchFlow
             session.CurrentScore.MapKey = selected.Map.MapKey;
             field = selected.Map;
             weatherMask = selected.Weather;
-            arena = new BattleArena(field.Bounds);
+            // The simulator's garage has no arena: the simulated battle sets its own area once it is applied.
+            arena = field.Simulation ? null : new BattleArena(field.Bounds);
         }
         catch (Exception ex)
         {
@@ -149,6 +154,7 @@ internal static class MatchFlow
             arena = null;
         }
 
+        if (field?.Simulation == true) SimBattle.Begin(session);
         ShadowNoels.Clear();
         ShadowNoels.Active = true;
         ShadowNoels.ShowFactions = settings.UsesFactions;
@@ -223,11 +229,15 @@ internal static class MatchFlow
         }
     }
 
+    /// <summary>A guest leaves the simulator's lobby. Done on the next tick, so it does not run inside the dialog's callback.</summary>
+    internal static void Leave() => leaveRequested = true;
+
     /// <summary>Ends the match. The world stays as it is (see <see cref="InMatchWorld"/>).</summary>
     internal static void Stop(string reason, bool keepRoom = false)
     {
         if (session == null) return;
         Plugin.Logger.LogInfo("Match stopped: " + reason);
+        SimBattle.End();
         var ending = session;
         session = null;
         phase = Phase.None;
@@ -257,7 +267,17 @@ internal static class MatchFlow
         if (!keepRoom) UnityEngine.Application.runInBackground = previousRunInBackground;
     }
 
-    /// <summary>The countdown timer is only the lead-in; once the fight begins it is taken off the screen.</summary>
+    /// <summary>The game's timer counts on its own and stops under a menu; the round does not, so it is brought back in line.</summary>
+    private static void SyncTimer()
+    {
+        if (timer == null || timer.main_time <= 0) return;
+        int left = (endsAt - MatchClock.Frame + MatchClock.Hz - 1) / MatchClock.Hz;
+        if (left <= 0 || Math.Abs(timer.main_time - left) <= 1) return;
+        timer.main_time = left;
+        timer.draw_main_bits |= 15u;
+    }
+
+    /// <summary>Takes the round timer off the screen: the round is over, or the fight has no time limit.</summary>
     private static void CloseTimer()
     {
         if (timer == null) return;
@@ -289,7 +309,8 @@ internal static class MatchFlow
             }
         }
         if (e.NewItems != null) foreach (RoomPlayer p in e.NewItems.OfType<RoomPlayer>().Where(p => !p.IsLocal)) ShadowNoels.Add(p.Id, ProfileOf(p));
-        if (someoneLeft && !session.HostLeftAlone && !Settled && !(Fighting && round != null) && !HasOpponents())
+        // In the simulator the lobby stays open with whoever is left; the panel shows the roster.
+        if (someoneLeft && !session.HostLeftAlone && !Settled && !(Fighting && round != null) && !HasOpponents() && field?.Simulation != true)
             EndMatch("no opponents are left", Localization.CradleNoelsText.cradlenoels_match_no_opponents);
     }
 
@@ -437,6 +458,13 @@ internal static class MatchFlow
             return;
         }
         if (session == null) return;
+        if (leaveRequested)
+        {
+            leaveRequested = false;
+            Stop("left the simulation setup");
+            ExitToTitle(null);
+            return;
+        }
         session.Poll();
         if (session == null) return;
         if (session.HostLeftAlone)
@@ -452,8 +480,12 @@ internal static class MatchFlow
         }
         if (session.End != RoomEnd.None && round?.AwaitingFinalFrame != true)
         {
-            EndMatch("the room connection ended: " + session.End, session.End == RoomEnd.Closed
-                ? Localization.CradleNoelsText.cradlenoels_match_host_closed : Localization.CradleNoelsText.cradlenoels_match_connection_lost);
+            EndMatch("the room connection ended: " + session.End, session.End switch
+            {
+                RoomEnd.Closed => Localization.CradleNoelsText.cradlenoels_match_host_closed,
+                RoomEnd.Timeout => Localization.CradleNoelsText.cradlenoels_match_load_timeout,
+                _ => Localization.CradleNoelsText.cradlenoels_match_connection_lost
+            });
             return;
         }
 
@@ -494,6 +526,8 @@ internal static class MatchFlow
         {
             equipped = true;
             MatchLoadout.Apply(session.Room.Settings, local);
+            // A simulation takes its danger from the file.
+            if (field?.Simulation != true) ApplyDanger(local);
         }
 
         if (arena != null)
@@ -513,6 +547,7 @@ internal static class MatchFlow
     internal static void AfterWorldFrame()
     {
         var local = ShadowNoels.LocalPlayer;
+        if (Settled) CloseTimer();
         if (local == null || Settled) return;
         MagicWatch.Poll(local);
         SendPose(local);
@@ -520,6 +555,7 @@ internal static class MatchFlow
         arena?.Tick(local, 1f / MatchClock.Hz);
         if (phase == Phase.Countdown) Advance();
         if (!Fighting) return;
+        SyncTimer();
         EnemySync.Tick(local);
         ApplyHits(local);
         round?.Step(local);
@@ -593,18 +629,51 @@ internal static class MatchFlow
                         break;
                     }
                     reported = true;
+                    reportedAt = Time.unscaledTime;
                     session.MarkLoaded();
                     Plugin.Logger.LogInfo("Reported the world loaded.");
                 }
+                if (reported && session.Room.IsHost && !session.AllLoaded && Time.unscaledTime - reportedAt >= LoadTimeout)
+                {
+                    session.DropUnloaded();
+                    // PlayersChanged may have ended the match already; removing the last guest ends it here, with the same reason.
+                    if (session == null) break;
+                    if (session.HostLeftAlone)
+                    {
+                        EndMatch("every guest timed out while loading", Localization.CradleNoelsText.cradlenoels_match_no_opponents);
+                        break;
+                    }
+                }
+                if (reported && field?.Simulation == true)
+                {
+                    // The simulator waits for every player to have loaded, then opens its panel. Guests do not wait for the host.
+                    if (!session.Room.IsHost || session.AllLoaded) EnterSetup();
+                    break;
+                }
                 if (reported && session.Room.IsHost && session.AllLoaded)
                 {
-                    session.SendBegin(CountdownSeconds, RoundSeconds);
-                    StartCountdown(CountdownSeconds, RoundSeconds);
+                    int seconds = RoundDuration(CurrentRound?.IsBoss == true);
+                    session.SendBegin(CountdownSeconds, seconds);
+                    StartCountdown(CountdownSeconds, seconds);
                 }
                 else if (pendingBegin.HasValue && reported)
                 {
                     StartCountdown(pendingBegin.Value.countdown, pendingBegin.Value.round);
                 }
+                break;
+            case Phase.Setup:
+                // The simulated battle is applied by SimStarted; then the usual countdown runs (the host sends it).
+                if (!SimBattle.Applied) break;
+                ApplySimRules();
+                arena = new BattleArena(SimBattle.Area);
+                if (session.Room.IsHost)
+                {
+                    // Zero seconds is a fight without a time limit.
+                    int seconds = session.Room.Settings.SimUnlimitedTime ? 0 : RoundSeconds;
+                    session.SendBegin(CountdownSeconds, seconds);
+                    StartCountdown(CountdownSeconds, seconds);
+                }
+                else if (pendingBegin.HasValue) StartCountdown(pendingBegin.Value.countdown, pendingBegin.Value.round);
                 break;
             case Phase.Countdown:
                 if (MatchClock.Frame >= fightAt)
@@ -612,11 +681,39 @@ internal static class MatchFlow
                     phase = Phase.Fight;
                     arena?.Expand();
                     EnemySync.OpenEncounter(ShadowNoels.LocalPlayer);
-                    CloseTimer();
+                    if (endsAt == int.MaxValue) CloseTimer();
                     Plugin.Logger.LogInfo("The fight begins.");
                 }
                 break;
         }
+    }
+
+    private static void EnterSetup()
+    {
+        phase = Phase.Setup;
+        SimBattle.Open();
+        Plugin.Logger.LogInfo("Simulator setup opened.");
+    }
+
+    private static void ApplyDanger(PRNoel local)
+    {
+        int danger = session.Room.Settings.DangerAt(session.RoundIndex);
+        try { local.NM2D.NightCon.applyDangerousFromEvent(danger, true); }
+        catch (Exception ex) { Plugin.Logger.LogWarning("Setting the danger level: " + ex.Message); }
+        Plugin.Logger.LogInfo($"Round {session.RoundIndex + 1}: danger level {danger}.");
+    }
+
+    /// <summary>The rules can have changed in the simulator's lobby: what a match reads once at its start is read again.</summary>
+    private static void ApplySimRules()
+    {
+        var room = session.Room;
+        ShadowNoels.ShowFactions = room.Settings.UsesFactions;
+        ShadowNoels.LocalProfile = ProfileOf(room.LocalPlayer);
+        foreach (var player in room.Players.Where(p => !p.IsLocal)) ShadowNoels.Add(player.Id, ProfileOf(player));
+        round?.Dispose();
+        round = new PvpRound(session);
+        weatherMask = (int)SimBattle.Weather;
+        if (ShadowNoels.LocalPlayer is PRNoel local) MatchLoadout.Apply(room.Settings, local);
     }
 
     private static void StartCountdown(int countdown, int round)
@@ -624,13 +721,14 @@ internal static class MatchFlow
         pendingBegin = null;
         phase = Phase.Countdown;
         fightAt = countdown * MatchClock.Hz;
-        endsAt = fightAt + round * MatchClock.Hz;
+        endsAt = round > 0 ? fightAt + round * MatchClock.Hz : int.MaxValue;
         MatchClock.Start(session);
         Plugin.Logger.LogInfo($"Countdown {countdown} s, round {round} s.");
         try
         {
             timer ??= new UiMgmTimer(M2DBase.Instance as NelM2DBase, "-CradleNoels-Timer");
-            timer.activate(round, countdown);
+            // A fight without a limit shows only the lead-in, but the timer still needs a length.
+            timer.activate(round > 0 ? round : RoundSeconds, countdown);
         }
         catch (Exception ex)
         {

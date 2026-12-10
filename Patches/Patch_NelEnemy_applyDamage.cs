@@ -18,7 +18,7 @@ internal static class Patch_NelEnemy_applyDamage
         var Atk = __0;
         __state = EnemySync.IsOwner(__instance) && __instance.is_alive;
         if (EnemySync.IsReplica(__instance)) { __result = EnemySync.StrikeReplica(__instance, Atk); return false; }
-        if (Atk == null || !ShadowNoel.IsFromPuppet(Atk)) return true;
+        if (Atk == null || EnemySync.ApplyingRemoteHit || !ShadowNoel.IsFromPuppet(Atk)) return true;
         __result = 0;
         return false;
     }

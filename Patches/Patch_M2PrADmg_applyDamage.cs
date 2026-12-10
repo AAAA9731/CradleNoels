@@ -21,6 +21,12 @@ internal static class Patch_M2PrADmg_applyDamage
         { __result = 0; return false; }
         if (!(__instance.Pr is ShadowNoel puppet))
         {
+            // A replica's strikes are for show: the host's monster hits this player's puppet and reports it.
+            if (Atk != null && (Atk.AttackFrom as NelEnemy ?? Atk.Caster as NelEnemy) is NelEnemy striker && EnemySync.IsReplica(striker))
+            {
+                __result = 0;
+                return false;
+            }
             // A puppet's own attacks and bombs are only for show here; the attacker's machine reports what they hit.
             if (Atk == null || !ShadowNoel.IsFromPuppet(Atk)) return true;
             __result = 0;

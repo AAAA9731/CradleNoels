@@ -57,6 +57,7 @@
   <!-- Game assemblies beyond the ones CradleMod.targets references. -->
   <ItemGroup>
     <Reference Include="ttr" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\ttr.dll" Private="false" />
+    <Reference Include="spine-unity" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\spine-unity.dll" Private="false" />
     <Reference Include="Unity.InputSystem" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\Unity.InputSystem.dll" Private="false" />
   </ItemGroup>
 
@@ -115,8 +116,35 @@
       <DesignTime>True</DesignTime>
       <Visible>False</Visible>
     </Compile>
+    <Compile Update="Room\Lobby\SimRules.cui.cs">
+      <DependentUpon>SimRules.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Room\Lobby\SimRules.cui.g.cs">
+      <DependentUpon>SimRules.cui</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <Visible>False</Visible>
+    </Compile>
+    <Compile Update="Room\Lobby\SimLobby.cui.cs">
+      <DependentUpon>SimLobby.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Room\Lobby\SimLobby.cui.g.cs">
+      <DependentUpon>SimLobby.cui</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <Visible>False</Visible>
+    </Compile>
     <Compile Update="Room\Lobby\RoomViewModel.cs">
       <DependentUpon>RoomPanel.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Room\Lobby\PlayerState.cui.cs">
+      <DependentUpon>PlayerState.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Room\Lobby\PlayerState.cui.g.cs">
+      <DependentUpon>PlayerState.cui</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <Visible>False</Visible>
     </Compile>
     <Compile Update="Room\Lobby\PlayerProfile.cui.cs">
       <DependentUpon>PlayerProfile.cui</DependentUpon>
@@ -187,6 +215,18 @@
     <None Update="Room\Lobby\RoomPanel.cui">
       <Generator>CradleCuiGenerator</Generator>
       <LastGenOutput>RoomPanel.cui.g.cs</LastGenOutput>
+    </None>
+    <None Update="Room\Lobby\SimLobby.cui">
+      <Generator>CradleCuiGenerator</Generator>
+      <LastGenOutput>SimLobby.cui.g.cs</LastGenOutput>
+    </None>
+    <None Update="Room\Lobby\PlayerState.cui">
+      <Generator>CradleCuiGenerator</Generator>
+      <LastGenOutput>PlayerState.cui.g.cs</LastGenOutput>
+    </None>
+    <None Update="Room\Lobby\SimRules.cui">
+      <Generator>CradleCuiGenerator</Generator>
+      <LastGenOutput>SimRules.cui.g.cs</LastGenOutput>
     </None>
     <None Update="Room\Lobby\PlayerProfile.cui">
       <Generator>CradleCuiGenerator</Generator>

@@ -17,9 +17,11 @@ partial class ROOMPANEL
         }
         var settings = ViewModel.Settings;
         InitialDangerInput.max = settings.DangerCap;
+        DangerPerRoundInput.max = settings.DangerCap;
         UnlockDangerCapButton.addClickFn(_ =>
         {
             InitialDangerInput.max = settings.DangerCap;
+            DangerPerRoundInput.max = settings.DangerCap;
             return true;
         });
     }

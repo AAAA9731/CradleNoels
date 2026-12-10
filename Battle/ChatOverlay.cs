@@ -28,7 +28,7 @@ internal static class ChatOverlay
     private static bool Bind()
     {
         var current = MatchFlow.BattleChat ?? TitleFlow.LobbyChat;
-        bool isLobby = current != null && MatchFlow.BattleChat == null;
+        bool isLobby = current != null && (MatchFlow.BattleChat == null || SimBattlePanel.LobbyShown);
         if (session != current || lobby != isLobby)
         {
             Close(false);

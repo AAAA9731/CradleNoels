@@ -8,6 +8,7 @@ using CradleNoels.Title;
 using System.Net;
 using System.Net.Sockets;
 using HarmonyLib;
+using LiteNetLib.Utils;
 using nel;
 using System;
 using System.Collections.Generic;
@@ -47,9 +48,12 @@ namespace CradleNoels
             Check(fails, notes, "spawn layout", CheckSpawns);
             Check(fails, notes, "arena bottom spikes", CheckBottomSpikes);
             Check(fails, notes, "match messages", CheckMatchMessages);
+            Check(fails, notes, "simulation messages", CheckSimulationMessages);
+            Check(fails, notes, "mod list", CheckModList);
             Check(fails, notes, "rescue and elimination", CheckReferee);
             Check(fails, notes, "magic visual stream", CheckMagicVisuals);
             Check(fails, notes, "round sequence", () => CheckRotation(RoomBattlefield.Load()));
+            Check(fails, notes, "boss wire", CheckBossWire);
             if (inGame)
             {
                 Check(fails, notes, "noel variants", CheckNoelVariants);
@@ -218,7 +222,19 @@ namespace CradleNoels
             settings.UnlockDangerCap = false;
             if (settings.InitialDanger != 160)
                 throw new Exception("Restoring the vanilla cap left the starting danger above it.");
-            return "starting and post-battle danger follow the room cap";
+
+            settings.InitialDanger = 100;
+            settings.DangerPerRound = 20;
+            if (settings.DangerAt(0) != 100 || settings.DangerAt(2) != 140 || settings.DangerAt(9) != 160)
+                throw new Exception("Danger per round did not grow up to the vanilla cap.");
+            settings.UnlockDangerCap = true;
+            settings.DangerPerRound = int.MaxValue;
+            if (settings.DangerAt(1000) != int.MaxValue)
+                throw new Exception("Unlocked danger per round was capped too early.");
+            settings.UnlockDangerCap = false;
+            if (settings.DangerPerRound != 160)
+                throw new Exception("Restoring the vanilla cap left the danger per round above it.");
+            return "starting, per-round and post-battle danger follow the room cap";
         }
 
         /// <summary>
@@ -244,8 +260,10 @@ namespace CradleNoels
             }
 
             var catalog = new Network.RoomWireCatalog(RoomBattlefield.Load, category => RoomCatalog.Read(category));
+            settings.BossRounds = false;
             void Compare(RoomMatchSettings copy, string via)
             {
+                if (copy.BossRounds != settings.BossRounds) throw new Exception($"Boss toggle changed through {via}");
                 foreach (var category in catalogs.Keys)
                 {
                     var expected = settings.ListFor(category).Select(e => (e.Kind, e.Key, e.Quantity));
@@ -261,11 +279,14 @@ namespace CradleNoels
 
             // Presets saved before these lists existed have no such properties.
             var old = Newtonsoft.Json.Linq.JObject.Parse(System.Text.Encoding.UTF8.GetString(json));
-            foreach (var name in new[] { "disabledPlugins", "disabledSkills", "disabledMagic" }) old.Remove(name);
+            foreach (var name in new[] { "disabledPlugins", "disabledSkills", "disabledMagic", "startHp", "startMp", "startCrack", "bossRounds" }) old.Remove(name);
             var legacy = new RoomMatchSettings();
             Network.MatchConfiguration.Decode(System.Text.Encoding.UTF8.GetBytes(old.ToString())).Apply(legacy, catalog);
             if (legacy.DisabledPlugins.Count + legacy.DisabledSkills.Count + legacy.DisabledMagic.Count != 0)
                 throw new Exception("An old preset did not decode as nothing disabled");
+            if (legacy.StartHp != 100 || legacy.StartMp != 100 || legacy.StartCrack != 0)
+                throw new Exception("An old preset did not decode as the default starting state");
+            if (!legacy.BossRounds) throw new Exception("An old preset did not enable Boss rounds by default");
 
             var writer = new LiteNetLib.Utils.NetDataWriter();
             Network.RoomWire.WriteSettings(writer, settings);
@@ -274,6 +295,27 @@ namespace CradleNoels
             var received = new RoomMatchSettings();
             Network.RoomWire.ReadSettings(reader, received, catalog);
             Compare(received, "the network");
+
+            // The starting state survives the preset and the network, and is clamped to its range.
+            settings.StartHp = 37;
+            settings.StartMp = 0;
+            settings.StartCrack = 21;
+            var startPreset = new RoomMatchSettings();
+            Network.MatchConfiguration.Decode(Network.MatchConfiguration.Encode(settings)).Apply(startPreset, catalog);
+            var startWriter = new LiteNetLib.Utils.NetDataWriter();
+            Network.RoomWire.WriteSettings(startWriter, settings);
+            var startReader = new LiteNetLib.Utils.NetDataReader(startWriter.CopyData());
+            startReader.GetByte();
+            var startReceived = new RoomMatchSettings();
+            Network.RoomWire.ReadSettings(startReader, startReceived, catalog);
+            foreach (var copy in new[] { startPreset, startReceived })
+                if (copy.StartHp != 37 || copy.StartMp != 0 || copy.StartCrack != 21)
+                    throw new Exception("The starting state changed in transit");
+            settings.StartHp = 0;
+            settings.StartMp = 150;
+            settings.StartCrack = -3;
+            if (settings.StartHp != 1 || settings.StartMp != 100 || settings.StartCrack != 0)
+                throw new Exception("The starting state was not clamped");
             return string.Join(", ", notes);
         }
 
@@ -548,9 +590,104 @@ namespace CradleNoels
         }
 
         /// <summary>A host and two clients in this process, over the loopback: what one player does reaches the others.</summary>
+        private static string CheckSimulationMessages()
+        {
+            string preset = Path.Combine(Path.GetTempPath(), "cradlenoels-selftest-sim.json");
+            File.Delete(preset); // A configuration left by an earlier run would change this check.
+            using var host = RoomSession.OpenHost(new HostRoomSettings(0, "", 750), null, preset);
+            using var first = RoomSession.Join("127.0.0.1", host.Port, "");
+            using var second = RoomSession.Join("127.0.0.1", host.Port, "");
+
+            void Pump(Func<bool> done, string step)
+            {
+                for (int i = 0; i < 300; i++)
+                {
+                    host.Poll();
+                    first.Poll();
+                    second.Poll();
+                    if (done()) return;
+                    System.Threading.Thread.Sleep(10);
+                }
+                throw new Exception("timed out: " + step);
+            }
+
+            Pump(() => first.InRoom && second.InRoom && host.Room.Players.Count == 3, "joining");
+            host.Room.Settings.Mode = RotationMode.Simulation;
+            first.Room.ActionCommand.Execute(null);
+            second.Room.ActionCommand.Execute(null);
+            Pump(() => host.Room.AllReady, "getting ready");
+            host.Room.ActionCommand.Execute(null);
+            Pump(() => first.Room.Started && second.Room.Started, "starting");
+            int firstId = first.Room.LocalPlayer.Id, secondId = second.Room.LocalPlayer.Id;
+
+            byte[] map = { 1, 2, 3, 4 };
+            host.OpenSim(map);
+            Pump(() => host.SimOpen && first.SimOpen && second.SimOpen && first.SimRevision == host.SimRevision, "opening the simulation");
+            byte[] got = null;
+            int gotRevision = -1;
+            first.SimFileReceived += (bytes, revision) => { got = bytes; gotRevision = revision; };
+            first.RequestSimFile();
+            Pump(() => got != null, "simulation file");
+            if (!got.SequenceEqual(map) || gotRevision != host.SimRevision) throw new Exception("Simulation file differs");
+
+            first.SetSimReady(true);
+            second.SetSimReady(true);
+            Pump(() => host.AllSimReady, "everyone ready");
+
+            // Simulation lobby: the host may still change rules; guests see them and lose their ready mark.
+            if (!host.SimLobby || !first.SimLobby || !second.SimLobby || !host.Room.CanManage || !first.Room.SimLobby)
+                throw new Exception("The simulation lobby is not open for editing");
+            host.Room.Settings.SimUnlimitedTime = true;
+            Pump(() => first.Room.Settings.SimUnlimitedTime && second.Room.Settings.SimUnlimitedTime
+                && !host.AllSimReady && first.SimReady.Count == 0 && second.SimReady.Count == 0, "rules change clears ready");
+            first.SetSimReady(true);
+            second.SetSimReady(true);
+            Pump(() => host.AllSimReady, "ready after the rules change");
+
+            var spawns = new Dictionary<int, SimPoint>
+            {
+                [firstId] = new SimPoint { X = 3, Y = 4 },
+                [secondId] = new SimPoint { X = 5, Y = 6 }
+            };
+            var fallback = new SimPoint { X = 1, Y = 1 };
+            var seen = new Dictionary<string, SimStartInfo>();
+            host.SimStarted += info => seen["host"] = info;
+            first.SimStarted += info => seen["first"] = info;
+            second.SimStarted += info => seen["second"] = info;
+            host.StartSim(7, 2u, 99u, fallback, spawns);
+            Pump(() => seen.Count == 3, "simulation start");
+            if (host.SimLobby || first.SimLobby || second.SimLobby) throw new Exception("The battle still counts as the simulation lobby");
+
+            var expected = new Dictionary<string, SimPoint>
+            {
+                ["host"] = fallback,
+                ["first"] = spawns[firstId],
+                ["second"] = spawns[secondId]
+            };
+            foreach (var pair in expected)
+            {
+                var info = seen[pair.Key];
+                if (info.Spawn.X != pair.Value.X || info.Spawn.Y != pair.Value.Y || info.Danger != 7 || info.Weather != 2u
+                    || info.Seed != 99u || !info.File.SequenceEqual(map))
+                    throw new Exception("Simulation start differs for " + pair.Key);
+            }
+            host.PublishResult(1);
+            Pump(() => host.ResultDelivered && first.Sealed && second.Sealed, "simulation result");
+            Pump(() => host.History.Count == 1 && first.History.Count == 1 && second.History.Count == 1, "simulation scorecard");
+            host.ConfirmResult(); first.ConfirmResult(); second.ConfirmResult();
+            Pump(() => host.History.Count == 0 && first.History.Count == 0 && second.History.Count == 0
+                && host.Room.Started && first.Room.Started && second.Room.Started && host.SimLobby && first.SimLobby && second.SimLobby, "back to the simulation lobby");
+            if (host.RoundIndex != 0 || first.RoundIndex != 0 || second.RoundIndex != 0) throw new Exception("Simulation kept a round index");
+            host.EndSimulation();
+            Pump(() => !host.Room.Started && !first.Room.Started && !second.Room.Started, "leaving the simulation");
+            if (host.Room.Settings.IsSimulation || first.Room.Settings.IsSimulation) throw new Exception("The route order did not come back");
+            return "open, file request, ready, start with spawns, result, back to the lobby, end";
+        }
+
         private static string CheckMatchMessages()
         {
             string preset = Path.Combine(Path.GetTempPath(), "cradlenoels-selftest-room.json");
+            File.Delete(preset); // A configuration left by an earlier run would change this check.
             using var host = RoomSession.OpenHost(new HostRoomSettings(0, "", 750), null, preset);
             using var first = RoomSession.Join("127.0.0.1", host.Port, "");
             using var second = RoomSession.Join("127.0.0.1", host.Port, "");
@@ -632,6 +769,10 @@ namespace CradleNoels
             Pump(() => rescuer == second.Room.LocalPlayer.Id && target == firstId, "rescue completion");
             host.PublishClock(150);
             Pump(() => clock == 150, "host clock");
+            int begin = -1;
+            first.BeginReceived += (countdown, seconds) => { if (countdown == 5) begin = seconds; };
+            host.SendBegin(5, MatchFlow.RoundDuration(boss: true));
+            Pump(() => begin == 0, "Boss round without a time limit on guest");
             EnemyFrame delivered = null;
             second.EnemyReceived += (source, frame) => { if (source == firstId) delivered = frame; };
             first.SendEnemy(new EnemyFrame { Id = 12, Key = "SLIME_0", Hp = 31, X = 3f, Pose = "attack", Frame = 4, Alpha = 1f });
@@ -642,7 +783,7 @@ namespace CradleNoels
             first.SendShot(new EnemyShot { Caster = 12, DrawMethod = "draw", Magic = new MagicEvent { Serial = 9, Kind = MGKIND.ICE_SHOT, X = 9.5f, Phase = 2 } });
             Pump(() => seenShot?.Magic.X == 9.5f && seenShot.Magic.Phase == 2, "enemy projectile replay");
             int confirmedDamage = 0;
-            host.ContactReceived += (id, kind, to, serial, hit) =>
+            host.ContactReceived += (id, kind, serial, tick, hit, _) =>
             {
                 if (id == firstId && kind == EnemyContact.HurtPlayer && serial == 12 && hit.Attribute == XX.MGATTR.ICE &&
                     hit.StatusDamage?.Length == 1 && hit.StatusDamage[0].Key == m2d.SER.FROZEN) confirmedDamage = hit.Hp;
@@ -679,7 +820,8 @@ namespace CradleNoels
             if (second.History[0].Players[firstId].Monsters != 2 || first.History[0].Players[hostId].Monsters != 1)
                 throw new Exception("Mixed owner kill credits were lost");
             if (first.Chat.Count(m => m.Kind == ChatKind.TeamWon && m.Name == "B") != 1)
-                throw new Exception("Wrong team victory announcement");
+                throw new Exception("Wrong team victory announcement: " + string.Join(", ", first.Chat.Select(m => m.Kind + " " + m.Name)) +
+                    $"; winner {first.History[0].Winner}, free for all {first.Room.Settings.FreeForAll}, mode {first.Room.Settings.MainMode}");
             first.ConfirmResult(); host.ConfirmResult(); first.ConfirmResult();
             Pump(() => second.ReadyCount == 2, "readiness shared with remaining player");
             second.SendChat("结算聊天");
@@ -748,6 +890,22 @@ namespace CradleNoels
             return "3 peers, 2 rounds, kill credit, readiness, FFA, remaining pair continues, last guest closes the room";
         }
 
+        private static string CheckModList()
+        {
+            string preset = Path.Combine(Path.GetTempPath(), "cradlenoels-selftest-room.json");
+            File.Delete(preset); // A configuration left by an earlier run would change this check.
+            using var host = RoomSession.OpenHost(new HostRoomSettings(0, "", 750), null, preset, "a");
+            using var client = RoomSession.Join("127.0.0.1", host.Port, "", null, "b");
+            for (int i = 0; i < 300 && client.End == RoomEnd.None; i++)
+            {
+                host.Poll();
+                client.Poll();
+                System.Threading.Thread.Sleep(10);
+            }
+            if (client.End != RoomEnd.ModMismatch) throw new Exception("Client ended with " + client.End + " instead of ModMismatch");
+            return "a different mod list is refused";
+        }
+
         /// <summary>Remote Noel bookkeeping and nickname sizing; in the game world it also reads the player's own snapshot.</summary>
         private static string CheckShadowNoel(bool inGame)
         {
@@ -784,15 +942,28 @@ namespace CradleNoels
             var settings = new RoomMatchSettings { MainMode = GameMode.PvPvE, Rounds = 96 };
             var plan = new RoomRotation(settings, areas, 722);
             var firstTier = new HashSet<string>();
+            int ordinary = 0;
+            var bossRounds = new List<int>();
             for (int i = 0; i < plan.Count; i++)
             {
                 var round = plan.RoundAt(i);
-                if (round.Map.Region != (i % 8 < 4 ? "forest" : "mount") || round.Map.Grade != i % 4 + 1 ||
+                if (round.IsBoss)
+                {
+                    bossRounds.Add(i + 1);
+                    if (round.Map.Region != (i == 4 ? "forest" : "mount")) throw new Exception("Wrong default Boss");
+                    continue;
+                }
+                if (round.Map.Region != (ordinary % 8 < 4 ? "forest" : "mount") || round.Map.Grade != ordinary % 4 + 1 ||
                     round.Enemies != null || plan.RoundAt(i).Map != round.Map)
                     throw new Exception($"Wrong default encounter at round {i + 1}");
-                if (i % 8 == 0) firstTier.Add(round.Map.Label);
+                if (ordinary++ % 8 == 0) firstTier.Add(round.Map.Label);
             }
+            if (!bossRounds.SequenceEqual(new[] { 5, 10 }) || ordinary != 96) throw new Exception("Default Boss positions or round count");
             if (firstTier.Count < 2) throw new Exception("Default route never varied its first battlefield");
+            settings.BossRounds = false;
+            plan = new RoomRotation(settings, areas, 722);
+            if (plan.Count != 96 || Enumerable.Range(0, plan.Count).Any(i => plan.RoundAt(i).IsBoss))
+                throw new Exception("Default route ignored the Boss toggle");
 
             settings.Mode = RotationMode.Random;
             settings.MinStrength = 2;
@@ -812,6 +983,12 @@ namespace CradleNoels
                 if (!grades.SetEquals(variation == 0 ? new[] { 3 } : new[] { 2, 3, 4 }))
                     throw new Exception("Randomness or grade bounds failed");
             }
+            settings.BossRounds = true;
+            plan = new RoomRotation(settings, areas, 25);
+            var randomBosses = Enumerable.Range(0, plan.Count).Where(i => plan.RoundAt(i).IsBoss).ToArray();
+            if (randomBosses.Length == 0 || randomBosses.All(i => i is 4 or 9) || plan.Count != settings.Rounds)
+                throw new Exception("Random Boss route uses fixed slots or excludes Boss maps");
+            settings.BossRounds = false;
 
             settings.Mode = RotationMode.Custom;
             var slot = new RoomRoundSlot(areas[0]);
@@ -830,6 +1007,10 @@ namespace CradleNoels
             if (plan.Count != 2 || plan.RoundAt(0).Enemies != null || plan.RoundAt(1).Enemies["test"] != 7 ||
                 settings.CreateRotation(areas).RoundAt(1).Enemies.Count != 0)
                 throw new Exception("Per-round overrides, map restoration, ordering or empty encounter failed");
+            settings.Sequence.Add(new RoomRoundSlot(areas.First(a => a.IsBoss)));
+            plan = settings.CreateRotation(areas);
+            if (!plan.RoundAt(2).IsBoss || plan.RoundAt(2).Enemies != null)
+                throw new Exception("Custom Boss round requires the automatic Boss toggle");
 
             foreach (EnemySpawnMode mode in Enum.GetValues(typeof(EnemySpawnMode)))
             {
@@ -846,6 +1027,54 @@ namespace CradleNoels
             if (plan.RoundAt(0).Enemies?.Count != 0 || plan.CountForSpawner(7, 4, true) != 0)
                 throw new Exception("Pure PvP must suppress map encounters and spawning");
             return "default loop, random grades/local pools, custom overrides, PvP and legacy spawn counts";
+        }
+
+        private static string CheckBossWire()
+        {
+            var w = new NetDataWriter();
+            new EnemyFrame
+            {
+                Id = 12, Tick = 93, Parent = 2, Part = 4, Key = "BOSS_NUSI_TENTACLE", Pose = "attack", Hp = 123,
+                Boss = new BossData
+                {
+                    TargetX = 12.5f, TargetY = 8f, Guard = 300, Extra = 2, Burst = 1, Cage = 2,
+                    Events = new[] { new BossEvent { Kind = BossEventKind.Ticket, Seed = 77u, Ran = 5u, Values = new[] { 1f, 3f, 129f, -1f, 10f, 9f } } }
+                }
+            }.Write(w);
+            var frame = EnemyFrame.Read(new NetDataReader(w));
+            var order = frame.Boss.Events.Single();
+            if (frame.Tick != 93 || frame.Hp != 123 || frame.Parent != 2 || frame.Part != 4)
+                throw new Exception("Boss part or host tick was lost");
+            if (frame.Boss.TargetX != 12.5f || frame.Boss.Guard != 300 || frame.Boss.Extra != 2 || frame.Boss.Burst != 1 || frame.Boss.Cage != 2 || order.Kind != BossEventKind.Ticket ||
+                order.Seed != 77u || order.Ran != 5u || order.Values.Length != 6 || order.Values[2] != 129f || order.Values[4] != 10f)
+                throw new Exception("Boss decision, target or seed was lost");
+            if (RoomRotation.EncounterScale(EnemySpawnMode.StarterOnly, 4) != 1f ||
+                RoomRotation.EncounterScale(EnemySpawnMode.SmartAverage, 4) != 1.75f ||
+                RoomRotation.EncounterScale(EnemySpawnMode.Independent, 4) != 4f)
+                throw new Exception("Boss HP / spawn scaling");
+            if (MatchFlow.RoundDuration(boss: true) != 0 || MatchFlow.RoundDuration(boss: false) != 180)
+                throw new Exception("Boss round duration");
+
+            w.Reset();
+            var hazard = new BossShotRay
+            {
+                Origin = new Vector2(22f, 10f), Delta = new Vector2(0.125f, 0f), Radius = 0.6f,
+                Power = 200, Minimum = 50, Targets = m2d.HITTYPE.PR, Weaken = m2d.HITTYPE.BREAK
+            };
+            new EnemyShot
+            {
+                Caster = 2, Magic = new MagicEvent { Serial = 19, Tick = 93, Kind = MGKIND.BASIC_SHOT, Phase = 20 },
+                ClashRays = new[] { (0, hazard), (29, hazard) }
+            }.Write(w);
+            var shot = EnemyShot.Read(new NetDataReader(w));
+            var clash = shot.ClashRays[1];
+            var strike = new BossShotRay { Power = -50, Registered = true, Weaken = m2d.HITTYPE.REFLECTED };
+            if (shot.Magic.Phase != 20 || clash.slot != 29 || clash.ray.Origin != hazard.Origin ||
+                clash.ray.Radius != hazard.Radius || !clash.ray.CanClash(strike))
+                throw new Exception("Boss hazard cast geometry, bullet id or minimum clash power was lost");
+            strike.Power = -49;
+            if (clash.ray.CanClash(strike)) throw new Exception("Weak attack clashed with a Boss hazard");
+            return "host tick, part binding, decisions, scaling, hazard collision and round duration";
         }
 
         private static string CheckHostConfig()

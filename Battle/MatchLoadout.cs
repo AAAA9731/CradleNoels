@@ -29,6 +29,19 @@ internal static class MatchLoadout
             local.cureHp(local.maxhp);
             local.cureMp(local.maxmp);
         });
+        Step("state", () => ApplyStartState(settings, local));
+    }
+
+    // The room's starting state, the same for everyone. Cracks go first, so the HP and MP are set against the gauge they end with.
+    private static void ApplyStartState(RoomMatchSettings settings, PRNoel local)
+    {
+        var gauge = local.GaugeBrk;
+        gauge.reset();
+        gauge.no_sound = true;
+        for (int i = 0; i < settings.StartCrack; i++) gauge.gageDamage(no_effect: true);
+        gauge.no_sound = false;
+        local.debugSetHp(Math.Max(1, local.maxhp * settings.StartHp / 100));
+        local.debugSetMp(local.maxmp * settings.StartMp / 100);
     }
 
     private static void GiveItems(NelM2DBase game, RoomMatchSettings settings)

@@ -374,6 +374,24 @@ Enjoy multi-"KAWAISOU"!]]></Value>
     <Value Lang="ko-kr"><![CDATA[초기 위험도]]></Value>
     <Value Lang="th"><![CDATA[ระดับอันตรายเริ่มต้น]]></Value>
   </Entry>
+  <Entry Key="cradlenoels_room_danger_per_round">
+    <Neutral><![CDATA[Per round]]></Neutral>
+    <Value Lang="_"><![CDATA[1局ごとに増加]]></Value>
+    <Value Lang="en"><![CDATA[Per round]]></Value>
+    <Value Lang="zh-cn"><![CDATA[每局增加]]></Value>
+    <Value Lang="zh-tc"><![CDATA[每局增加]]></Value>
+    <Value Lang="ko-kr"><![CDATA[라운드당 증가]]></Value>
+    <Value Lang="th"><![CDATA[เพิ่มต่อรอบ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_unlimited">
+    <Neutral><![CDATA[No time limit]]></Neutral>
+    <Value Lang="_"><![CDATA[時間無制限]]></Value>
+    <Value Lang="en"><![CDATA[No time limit]]></Value>
+    <Value Lang="zh-cn"><![CDATA[模拟战不限时间]]></Value>
+    <Value Lang="zh-tc"><![CDATA[模擬戰不限時間]]></Value>
+    <Value Lang="ko-kr"><![CDATA[시간 제한 없음]]></Value>
+    <Value Lang="th"><![CDATA[ไม่จำกัดเวลา]]></Value>
+  </Entry>
   <Entry Key="cradlenoels_room_unlock_danger_cap">
     <Neutral><![CDATA[Unlock match danger cap]]></Neutral>
     <Value Lang="_"><![CDATA[対戦中の危険度上限を解除]]></Value>
@@ -672,13 +690,13 @@ Enjoy multi-"KAWAISOU"!]]></Value>
     <Value Lang="th"><![CDATA[สุ่ม]]></Value>
   </Entry>
   <Entry Key="cradlenoels_route_append">
-    <Neutral><![CDATA[Add round]]></Neutral>
-    <Value Lang="_"><![CDATA[ラウンド追加]]></Value>
-    <Value Lang="en"><![CDATA[Add round]]></Value>
-    <Value Lang="zh-cn"><![CDATA[追加一轮]]></Value>
-    <Value Lang="zh-tc"><![CDATA[新增一輪]]></Value>
-    <Value Lang="ko-kr"><![CDATA[라운드 추가]]></Value>
-    <Value Lang="th"><![CDATA[เพิ่มรอบ]]></Value>
+    <Neutral><![CDATA[Add battle]]></Neutral>
+    <Value Lang="_"><![CDATA[通常戦を追加]]></Value>
+    <Value Lang="en"><![CDATA[Add battle]]></Value>
+    <Value Lang="zh-cn"><![CDATA[添加普通战斗]]></Value>
+    <Value Lang="zh-tc"><![CDATA[新增一般戰鬥]]></Value>
+    <Value Lang="ko-kr"><![CDATA[일반 전투 추가]]></Value>
+    <Value Lang="th"><![CDATA[เพิ่มการต่อสู้ปกติ]]></Value>
   </Entry>
   <Entry Key="cradlenoels_route_add_hint">
     <Neutral><![CDATA[Add a round to choose a battlefield]]></Neutral>
@@ -841,6 +859,33 @@ Enjoy multi-"KAWAISOU"!]]></Value>
     <Value Lang="zh-tc"><![CDATA[無法連線至主機。]]></Value>
     <Value Lang="ko-kr"><![CDATA[호스트에 연결할 수 없습니다.]]></Value>
     <Value Lang="th"><![CDATA[เชื่อมต่อโฮสต์ไม่ได้]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_client_timeout">
+    <Neutral><![CDATA[The connection timed out.]]></Neutral>
+    <Value Lang="_"><![CDATA[接続がタイムアウトしました。]]></Value>
+    <Value Lang="en"><![CDATA[The connection timed out.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[连接超时。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[連線逾時。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[연결 시간이 초과되었습니다.]]></Value>
+    <Value Lang="th"><![CDATA[การเชื่อมต่อหมดเวลา]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_client_mods">
+    <Neutral><![CDATA[Your mods differ from the host's. Both sides need the same mods and versions.]]></Neutral>
+    <Value Lang="_"><![CDATA[ホストとお使いの mod が一致しません。双方で同じ mod と同じバージョンを有効にしてください。]]></Value>
+    <Value Lang="en"><![CDATA[Your mods differ from the host's. Both sides need the same mods and versions.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[与房主的 mod 不一致，无法加入。请让双方启用相同的 mod、相同版本。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[與房主的 mod 不一致，無法加入。請讓雙方啟用相同的 mod、相同版本。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[호스트와 mod가 다릅니다. 양쪽이 같은 mod와 같은 버전을 사용해야 합니다.]]></Value>
+    <Value Lang="th"><![CDATA[mod ของคุณไม่ตรงกับของโฮสต์ ทั้งสองฝ่ายต้องใช้ mod และเวอร์ชันเดียวกัน]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_match_load_timeout">
+    <Neutral><![CDATA[Loading took too long; you were removed from the match.]]></Neutral>
+    <Value Lang="_"><![CDATA[読み込みに時間がかかりすぎたため、対戦から外されました。]]></Value>
+    <Value Lang="en"><![CDATA[Loading took too long; you were removed from the match.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[加载超时，已移出对局。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[載入逾時，已移出對局。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[로딩 시간이 너무 길어 대전에서 제외되었습니다.]]></Value>
+    <Value Lang="th"><![CDATA[โหลดนานเกินไป คุณถูกนำออกจากการแข่งขันแล้ว]]></Value>
   </Entry>
   <Entry Key="cradlenoels_client_kicked">
     <Neutral><![CDATA[The host removed you from the room.]]></Neutral>
@@ -1248,13 +1293,13 @@ Enjoy multi-"KAWAISOU"!]]></Value>
     <Value Lang="th">ทีมพ่ายแพ้</Value>
   </Entry>
   <Entry Key="cradlenoels_timedout">
-    <Neutral>Time expired</Neutral>
-    <Value Lang="_">時間切れ</Value>
-    <Value Lang="en">Time expired</Value>
-    <Value Lang="zh-cn">本轮比赛时间已到</Value>
-    <Value Lang="zh-tc">本輪比賽時間已到</Value>
-    <Value Lang="ko-kr">시간 종료</Value>
-    <Value Lang="th">หมดเวลา</Value>
+    <Neutral>Time up - draw</Neutral>
+    <Value Lang="_">時間切れで引き分け</Value>
+    <Value Lang="en">Time up - draw</Value>
+    <Value Lang="zh-cn">时间到，平局</Value>
+    <Value Lang="zh-tc">時間到，平局</Value>
+    <Value Lang="ko-kr">시간 종료 - 무승부</Value>
+    <Value Lang="th">หมดเวลา เสมอกัน</Value>
   </Entry>
   <Entry Key="cradlenoels_roundwinner">
     <Neutral>Team {0} wins</Neutral>
@@ -1309,5 +1354,525 @@ Enjoy multi-"KAWAISOU"!]]></Value>
     <Value Lang="zh-tc">擊敗魔物</Value>
     <Value Lang="ko-kr">처치한 마물</Value>
     <Value Lang="th">จำนวนมอนสเตอร์ที่ปราบ</Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_back">
+    <Neutral><![CDATA[Back to editing]]></Neutral>
+    <Value Lang="_"><![CDATA[設定に戻る]]></Value>
+    <Value Lang="en"><![CDATA[Back to editing]]></Value>
+    <Value Lang="zh-cn"><![CDATA[返回修改地图]]></Value>
+    <Value Lang="zh-tc"><![CDATA[返回修改配置]]></Value>
+    <Value Lang="ko-kr"><![CDATA[설정으로 돌아가기]]></Value>
+    <Value Lang="th"><![CDATA[กลับไปแก้ไขการตั้งค่า]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_lobby">
+    <Neutral><![CDATA[Simulation lobby]]></Neutral>
+    <Value Lang="_"><![CDATA[模擬戦ロビー]]></Value>
+    <Value Lang="en"><![CDATA[Simulation lobby]]></Value>
+    <Value Lang="zh-cn"><![CDATA[模拟战大厅]]></Value>
+    <Value Lang="zh-tc"><![CDATA[模擬戰大廳]]></Value>
+    <Value Lang="ko-kr"><![CDATA[모의전 대기실]]></Value>
+    <Value Lang="th"><![CDATA[Simulation lobby]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_status_ready">
+    <Neutral><![CDATA[Ready]]></Neutral>
+    <Value Lang="_"><![CDATA[準備完了]]></Value>
+    <Value Lang="en"><![CDATA[Ready]]></Value>
+    <Value Lang="zh-cn"><![CDATA[已准备]]></Value>
+    <Value Lang="zh-tc"><![CDATA[已準備]]></Value>
+    <Value Lang="ko-kr"><![CDATA[준비 완료]]></Value>
+    <Value Lang="th"><![CDATA[Ready]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_status_waiting">
+    <Neutral><![CDATA[Not ready]]></Neutral>
+    <Value Lang="_"><![CDATA[未準備]]></Value>
+    <Value Lang="en"><![CDATA[Not ready]]></Value>
+    <Value Lang="zh-cn"><![CDATA[未准备]]></Value>
+    <Value Lang="zh-tc"><![CDATA[未準備]]></Value>
+    <Value Lang="ko-kr"><![CDATA[준비 안 됨]]></Value>
+    <Value Lang="th"><![CDATA[Not ready]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_setspawn">
+    <Neutral><![CDATA[Set spawn]]></Neutral>
+    <Value Lang="_"><![CDATA[開始位置を設定]]></Value>
+    <Value Lang="en"><![CDATA[Set spawn]]></Value>
+    <Value Lang="zh-cn"><![CDATA[设置出生点]]></Value>
+    <Value Lang="zh-tc"><![CDATA[設定出生點]]></Value>
+    <Value Lang="ko-kr"><![CDATA[출발 위치 설정]]></Value>
+    <Value Lang="th"><![CDATA[Set spawn]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_set">
+    <Neutral><![CDATA[Set]]></Neutral>
+    <Value Lang="_"><![CDATA[設定]]></Value>
+    <Value Lang="en"><![CDATA[Set]]></Value>
+    <Value Lang="zh-cn"><![CDATA[设置]]></Value>
+    <Value Lang="zh-tc"><![CDATA[設定]]></Value>
+    <Value Lang="ko-kr"><![CDATA[설정]]></Value>
+    <Value Lang="th"><![CDATA[Set]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_src_default">
+    <Neutral><![CDATA[default]]></Neutral>
+    <Value Lang="_"><![CDATA[初期]]></Value>
+    <Value Lang="en"><![CDATA[default]]></Value>
+    <Value Lang="zh-cn"><![CDATA[默认]]></Value>
+    <Value Lang="zh-tc"><![CDATA[預設]]></Value>
+    <Value Lang="ko-kr"><![CDATA[기본]]></Value>
+    <Value Lang="th"><![CDATA[default]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_src_faction">
+    <Neutral><![CDATA[team]]></Neutral>
+    <Value Lang="_"><![CDATA[チーム]]></Value>
+    <Value Lang="en"><![CDATA[team]]></Value>
+    <Value Lang="zh-cn"><![CDATA[阵营]]></Value>
+    <Value Lang="zh-tc"><![CDATA[陣營]]></Value>
+    <Value Lang="ko-kr"><![CDATA[팀]]></Value>
+    <Value Lang="th"><![CDATA[team]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_src_own">
+    <Neutral><![CDATA[own]]></Neutral>
+    <Value Lang="_"><![CDATA[個別]]></Value>
+    <Value Lang="en"><![CDATA[own]]></Value>
+    <Value Lang="zh-cn"><![CDATA[单独]]></Value>
+    <Value Lang="zh-tc"><![CDATA[單獨]]></Value>
+    <Value Lang="ko-kr"><![CDATA[개별]]></Value>
+    <Value Lang="th"><![CDATA[own]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_checkspawn">
+    <Neutral><![CDATA[Check player spawn point]]></Neutral>
+    <Value Lang="_"><![CDATA[今の開始位置を確認]]></Value>
+    <Value Lang="en"><![CDATA[Check player spawn point]]></Value>
+    <Value Lang="zh-cn"><![CDATA[查看当前玩家出生点]]></Value>
+    <Value Lang="zh-tc"><![CDATA[查看當前玩家出生點]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Check player spawn point]]></Value>
+    <Value Lang="th"><![CDATA[Check player spawn point]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_chooseplayer">
+    <Neutral><![CDATA[Choose a character...]]></Neutral>
+    <Value Lang="_"><![CDATA[一名のキャラクターを選択...]]></Value>
+    <Value Lang="en"><![CDATA[Choose a character...]]></Value>
+    <Value Lang="zh-cn"><![CDATA[选择一名角色...]]></Value>
+    <Value Lang="zh-tc"><![CDATA[選擇一名角色...]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Choose a character...]]></Value>
+    <Value Lang="th"><![CDATA[Choose a character...]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_clientsubtitle">
+    <Neutral><![CDATA[In simulation (&1/&2 Connected) Waiting]]></Neutral>
+    <Value Lang="_"><![CDATA[客人として（&1／&2 接続済み）待っています]]></Value>
+    <Value Lang="en"><![CDATA[In simulation (&1/&2 Connected) Waiting]]></Value>
+    <Value Lang="zh-cn"><![CDATA[处于房间中（&1/&2 已连接） 等待中]]></Value>
+    <Value Lang="zh-tc"><![CDATA[處於房間中（&1/&2 已連接） 等待中]]></Value>
+    <Value Lang="ko-kr"><![CDATA[In simulation (&1/&2 Connected) Waiting]]></Value>
+    <Value Lang="th"><![CDATA[In simulation (&1/&2 Connected) Waiting]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_default">
+    <Neutral><![CDATA[Unconfigured, Use default point instead]]></Neutral>
+    <Value Lang="_"><![CDATA[まだ設定しなかったら、デフォルトを採用します]]></Value>
+    <Value Lang="en"><![CDATA[Unconfigured, Use default point instead]]></Value>
+    <Value Lang="zh-cn"><![CDATA[未配置，缺省为默认值]]></Value>
+    <Value Lang="zh-tc"><![CDATA[未配置，缺省爲默認值]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Unconfigured, Use default point instead]]></Value>
+    <Value Lang="th"><![CDATA[Unconfigured, Use default point instead]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_defaultspawn">
+    <Neutral><![CDATA[Default spawn point]]></Neutral>
+    <Value Lang="_"><![CDATA[デフォルト開始位置]]></Value>
+    <Value Lang="en"><![CDATA[Default spawn point]]></Value>
+    <Value Lang="zh-cn"><![CDATA[默认出生点]]></Value>
+    <Value Lang="zh-tc"><![CDATA[默認出生點]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Default spawn point]]></Value>
+    <Value Lang="th"><![CDATA[Default spawn point]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_factionspawn">
+    <Neutral><![CDATA[Faction spawn points]]></Neutral>
+    <Value Lang="_"><![CDATA[陣営ごとの出生点]]></Value>
+    <Value Lang="en"><![CDATA[Faction spawn points]]></Value>
+    <Value Lang="zh-cn"><![CDATA[阵营出生点]]></Value>
+    <Value Lang="zh-tc"><![CDATA[陣營出生點]]></Value>
+    <Value Lang="ko-kr"><![CDATA[진영별 출생점]]></Value>
+    <Value Lang="th"><![CDATA[จุดเกิดตามฝ่าย]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_hostname">
+    <Neutral><![CDATA[&1's simulation]]></Neutral>
+    <Value Lang="_"><![CDATA[&1の模擬戦闘]]></Value>
+    <Value Lang="en"><![CDATA[&1's simulation]]></Value>
+    <Value Lang="zh-cn"><![CDATA[&1的模拟战]]></Value>
+    <Value Lang="zh-tc"><![CDATA[&1的模擬戰]]></Value>
+    <Value Lang="ko-kr"><![CDATA[&1's simulation]]></Value>
+    <Value Lang="th"><![CDATA[&1's simulation]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_hostsubtitle">
+    <Neutral><![CDATA[Hosting simulation (&1/&2 Connected) Waiting]]></Neutral>
+    <Value Lang="_"><![CDATA[主人として（&1／&2 接続済み）待っています]]></Value>
+    <Value Lang="en"><![CDATA[Hosting simulation (&1/&2 Connected) Waiting]]></Value>
+    <Value Lang="zh-cn"><![CDATA[主持房间中（&1/&2 已连接） 等待中]]></Value>
+    <Value Lang="zh-tc"><![CDATA[主持房間中（&1/&2 已連接） 等待中]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Hosting simulation (&1/&2 Connected) Waiting]]></Value>
+    <Value Lang="th"><![CDATA[Hosting simulation (&1/&2 Connected) Waiting]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_leave">
+    <Neutral><![CDATA[Leave match]]></Neutral>
+    <Value Lang="_"><![CDATA[対局を離脱]]></Value>
+    <Value Lang="en"><![CDATA[Leave match]]></Value>
+    <Value Lang="zh-cn"><![CDATA[离开对局]]></Value>
+    <Value Lang="zh-tc"><![CDATA[離開對局]]></Value>
+    <Value Lang="ko-kr"><![CDATA[대국 나가기]]></Value>
+    <Value Lang="th"><![CDATA[ออกจากการแข่งขัน]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_leaveconfirm">
+    <Neutral><![CDATA[Leave the match?]]></Neutral>
+    <Value Lang="_"><![CDATA[対局から離脱しますか？]]></Value>
+    <Value Lang="en"><![CDATA[Leave the match?]]></Value>
+    <Value Lang="zh-cn"><![CDATA[确定要离开对局吗？]]></Value>
+    <Value Lang="zh-tc"><![CDATA[確定要離開對局嗎？]]></Value>
+    <Value Lang="ko-kr"><![CDATA[대국에서 나가시겠습니까?]]></Value>
+    <Value Lang="th"><![CDATA[ต้องการออกจากการแข่งขันหรือไม่]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_name">
+    <Neutral><![CDATA[Battle simulator]]></Neutral>
+    <Value Lang="_"><![CDATA[シミュレーション戦]]></Value>
+    <Value Lang="en"><![CDATA[Battle simulator]]></Value>
+    <Value Lang="zh-cn"><![CDATA[模拟战]]></Value>
+    <Value Lang="zh-tc"><![CDATA[模擬戰]]></Value>
+    <Value Lang="ko-kr"><![CDATA[전투 시뮬레이터]]></Value>
+    <Value Lang="th"><![CDATA[จำลองการต่อสู้]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_noroom">
+    <Neutral><![CDATA[The host is preparing the simulation]]></Neutral>
+    <Value Lang="_"><![CDATA[ホストがシミュレーションを準備中です]]></Value>
+    <Value Lang="en"><![CDATA[The host is preparing the simulation]]></Value>
+    <Value Lang="zh-cn"><![CDATA[房主正在配置模拟战]]></Value>
+    <Value Lang="zh-tc"><![CDATA[房主正在配置模擬戰]]></Value>
+    <Value Lang="ko-kr"><![CDATA[호스트가 시뮬레이션을 준비하고 있습니다]]></Value>
+    <Value Lang="th"><![CDATA[โฮสต์กำลังเตรียมการจำลอง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_player">
+    <Neutral><![CDATA[Player]]></Neutral>
+    <Value Lang="_"><![CDATA[プレーヤー]]></Value>
+    <Value Lang="en"><![CDATA[Player]]></Value>
+    <Value Lang="zh-cn"><![CDATA[玩家]]></Value>
+    <Value Lang="zh-tc"><![CDATA[玩家]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Player]]></Value>
+    <Value Lang="th"><![CDATA[Player]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_playerspawn">
+    <Neutral><![CDATA[Player spawn point]]></Neutral>
+    <Value Lang="_"><![CDATA[プレーヤーの開始位置]]></Value>
+    <Value Lang="en"><![CDATA[Player spawn point]]></Value>
+    <Value Lang="zh-cn"><![CDATA[玩家出生点]]></Value>
+    <Value Lang="zh-tc"><![CDATA[玩家出生點]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Player spawn point]]></Value>
+    <Value Lang="th"><![CDATA[Player spawn point]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_ready">
+    <Neutral><![CDATA[Ready]]></Neutral>
+    <Value Lang="_"><![CDATA[準備する]]></Value>
+    <Value Lang="en"><![CDATA[Ready]]></Value>
+    <Value Lang="zh-cn"><![CDATA[准备]]></Value>
+    <Value Lang="zh-tc"><![CDATA[準備]]></Value>
+    <Value Lang="ko-kr"><![CDATA[준비]]></Value>
+    <Value Lang="th"><![CDATA[พร้อม]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_readyhint">
+    <Neutral><![CDATA[You can start simulation when everyone's ready]]></Neutral>
+    <Value Lang="_"><![CDATA[全てのプレーヤーが準備できたら、戦闘がスタートできます]]></Value>
+    <Value Lang="en"><![CDATA[You can start simulation when everyone's ready]]></Value>
+    <Value Lang="zh-cn"><![CDATA[当所有玩家均准备完毕后即可开始多人模拟战]]></Value>
+    <Value Lang="zh-tc"><![CDATA[當所有玩家均準備完畢後即可開始多人模擬戰]]></Value>
+    <Value Lang="ko-kr"><![CDATA[You can start simulation when everyone's ready]]></Value>
+    <Value Lang="th"><![CDATA[You can start simulation when everyone's ready]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_readyhint1">
+    <Neutral><![CDATA[Please hit the button below to ready]]></Neutral>
+    <Value Lang="_"><![CDATA[下のボタンをクリックして準備します]]></Value>
+    <Value Lang="en"><![CDATA[Please hit the button below to ready]]></Value>
+    <Value Lang="zh-cn"><![CDATA[请点击下方按钮进行准备]]></Value>
+    <Value Lang="zh-tc"><![CDATA[請點擊下方按鈕進行準備]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Please hit the button below to ready]]></Value>
+    <Value Lang="th"><![CDATA[Please hit the button below to ready]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_readytitle">
+    <Neutral><![CDATA[Current ready count (&1/&2)]]></Neutral>
+    <Value Lang="_"><![CDATA[今の準備できた人数（&1／&2）]]></Value>
+    <Value Lang="en"><![CDATA[Current ready count (&1/&2)]]></Value>
+    <Value Lang="zh-cn"><![CDATA[当前已准备人数（&1/&2）]]></Value>
+    <Value Lang="zh-tc"><![CDATA[當前已準備人數（&1/&2）]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Current ready count (&1/&2)]]></Value>
+    <Value Lang="th"><![CDATA[Current ready count (&1/&2)]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_routehint">
+    <Neutral><![CDATA[After the start, everyone enters the garage and the host sets up the simulation map on the spot.]]></Neutral>
+    <Value Lang="_"><![CDATA[開始後、全員がガレージに入り、ホストがその場でシミュレーションのマップを設定します。]]></Value>
+    <Value Lang="en"><![CDATA[After the start, everyone enters the garage and the host sets up the simulation map on the spot.]]></Value>
+    <Value Lang="zh-cn"><![CDATA[开局后全员进入车库，由房主现场配置模拟战地图。]]></Value>
+    <Value Lang="zh-tc"><![CDATA[開局後全員進入車庫，由房主現場配置模擬戰地圖。]]></Value>
+    <Value Lang="ko-kr"><![CDATA[시작하면 모두 차고에 들어가고, 호스트가 현장에서 시뮬레이션 맵을 설정합니다.]]></Value>
+    <Value Lang="th"><![CDATA[เมื่อเริ่มแล้วทุกคนจะเข้าโรงรถ และโฮสต์จะตั้งค่าแผนที่การจำลองในที่เกิดเหตุ]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_setdefaultspawn">
+    <Neutral><![CDATA[Set default spawn point]]></Neutral>
+    <Value Lang="_"><![CDATA[デフォルト開始位置を変更]]></Value>
+    <Value Lang="en"><![CDATA[Set default spawn point]]></Value>
+    <Value Lang="zh-cn"><![CDATA[设置默认出生点]]></Value>
+    <Value Lang="zh-tc"><![CDATA[設置默認出生點]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Set default spawn point]]></Value>
+    <Value Lang="th"><![CDATA[Set default spawn point]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_setfactionspawn">
+    <Neutral><![CDATA[Set team &1 spawn]]></Neutral>
+    <Value Lang="_"><![CDATA[&1 チームの出生点を設定]]></Value>
+    <Value Lang="en"><![CDATA[Set team &1 spawn]]></Value>
+    <Value Lang="zh-cn"><![CDATA[设置 &1 队出生点]]></Value>
+    <Value Lang="zh-tc"><![CDATA[設置 &1 隊出生點]]></Value>
+    <Value Lang="ko-kr"><![CDATA[&1 팀 출생점 설정]]></Value>
+    <Value Lang="th"><![CDATA[ตั้งค่าจุดเกิดทีม &1]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_simstate">
+    <Neutral><![CDATA[Current simulation's map state:]]></Neutral>
+    <Value Lang="_"><![CDATA[今の模擬戦闘のマップ状態：]]></Value>
+    <Value Lang="en"><![CDATA[Current simulation's map state:]]></Value>
+    <Value Lang="zh-cn"><![CDATA[当前模拟战地图状态：]]></Value>
+    <Value Lang="zh-tc"><![CDATA[當前模擬戰地圖狀態：]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Current simulation's map state:]]></Value>
+    <Value Lang="th"><![CDATA[Current simulation's map state:]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_spawnmissing">
+    <Neutral><![CDATA[Unconfigured spawn point detected！
+Click the right button below to configure. Otherwise will use the default spawn point]]></Neutral>
+    <Value Lang="_"><![CDATA[配置しなかった個人の開始位置がありますが、
+右下のボタンをクリックして配置しましょう。全ての未配置のプレーヤーはデフォルト開始位置で始まります。]]></Value>
+    <Value Lang="en"><![CDATA[Unconfigured spawn point detected！
+Click the right button below to configure. Otherwise will use the default spawn point]]></Value>
+    <Value Lang="zh-cn"><![CDATA[发现未配置的个人出生点！
+点击下方右侧按钮进行配置，所有未配置的玩家将为默认出生点]]></Value>
+    <Value Lang="zh-tc"><![CDATA[發現未配置的個人出生點！
+點擊下方右側按鈕進行配置，所有未配置的玩家將爲默認出生點]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Unconfigured spawn point detected！
+Click the right button below to configure. Otherwise will use the default spawn point]]></Value>
+    <Value Lang="th"><![CDATA[Unconfigured spawn point detected！
+Click the right button below to configure. Otherwise will use the default spawn point]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_spawnok">
+    <Neutral><![CDATA[All player's spawn point configured✓]]></Neutral>
+    <Value Lang="_"><![CDATA[全てのプレーヤーの個人の開始位置を配置しました✓]]></Value>
+    <Value Lang="en"><![CDATA[All player's spawn point configured✓]]></Value>
+    <Value Lang="zh-cn"><![CDATA[所有玩家都已配置个人出生点✓]]></Value>
+    <Value Lang="zh-tc"><![CDATA[所有玩家都已配置個人出生點✓]]></Value>
+    <Value Lang="ko-kr"><![CDATA[All player's spawn point configured✓]]></Value>
+    <Value Lang="th"><![CDATA[All player's spawn point configured✓]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_start">
+    <Neutral><![CDATA[Start simulation]]></Neutral>
+    <Value Lang="_"><![CDATA[シミュレーション開始]]></Value>
+    <Value Lang="en"><![CDATA[Start simulation]]></Value>
+    <Value Lang="zh-cn"><![CDATA[开始模拟战]]></Value>
+    <Value Lang="zh-tc"><![CDATA[開始模擬戰]]></Value>
+    <Value Lang="ko-kr"><![CDATA[시뮬레이션 시작]]></Value>
+    <Value Lang="th"><![CDATA[เริ่มการจำลอง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_submit">
+    <Neutral><![CDATA[Confirm]]></Neutral>
+    <Value Lang="_"><![CDATA[決定]]></Value>
+    <Value Lang="en"><![CDATA[Confirm]]></Value>
+    <Value Lang="zh-cn"><![CDATA[确认]]></Value>
+    <Value Lang="zh-tc"><![CDATA[確認]]></Value>
+    <Value Lang="ko-kr"><![CDATA[확인]]></Value>
+    <Value Lang="th"><![CDATA[ยืนยัน]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_synced">
+    <Neutral><![CDATA[Synchronized]]></Neutral>
+    <Value Lang="_"><![CDATA[もう同期化した]]></Value>
+    <Value Lang="en"><![CDATA[Synchronized]]></Value>
+    <Value Lang="zh-cn"><![CDATA[已同步]]></Value>
+    <Value Lang="zh-tc"><![CDATA[已同步]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Synchronized]]></Value>
+    <Value Lang="th"><![CDATA[Synchronized]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_syncfirst">
+    <Neutral><![CDATA[Please synchronize map first]]></Neutral>
+    <Value Lang="_"><![CDATA[まずマップを同期化してください]]></Value>
+    <Value Lang="en"><![CDATA[Please synchronize map first]]></Value>
+    <Value Lang="zh-cn"><![CDATA[请先同步模拟战地图]]></Value>
+    <Value Lang="zh-tc"><![CDATA[請先同步模擬戰地圖]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Please synchronize map first]]></Value>
+    <Value Lang="th"><![CDATA[Please synchronize map first]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_synchint">
+    <Neutral><![CDATA[You can hit the button below to synchronize map]]></Neutral>
+    <Value Lang="_"><![CDATA[下のボタンをクリックして、マップを同期化します]]></Value>
+    <Value Lang="en"><![CDATA[You can hit the button below to synchronize map]]></Value>
+    <Value Lang="zh-cn"><![CDATA[可点击下方按钮同步模拟战地图]]></Value>
+    <Value Lang="zh-tc"><![CDATA[可點擊下方按鈕同步模擬戰地圖]]></Value>
+    <Value Lang="ko-kr"><![CDATA[You can hit the button below to synchronize map]]></Value>
+    <Value Lang="th"><![CDATA[You can hit the button below to synchronize map]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_syncmap">
+    <Neutral><![CDATA[Synchronize map]]></Neutral>
+    <Value Lang="_"><![CDATA[マップを同期化します]]></Value>
+    <Value Lang="en"><![CDATA[Synchronize map]]></Value>
+    <Value Lang="zh-cn"><![CDATA[同步模拟战地图]]></Value>
+    <Value Lang="zh-tc"><![CDATA[同步模擬戰地圖]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Synchronize map]]></Value>
+    <Value Lang="th"><![CDATA[Synchronize map]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_title">
+    <Neutral><![CDATA[Start multiplayer-simulation]]></Neutral>
+    <Value Lang="_"><![CDATA[複数プレーヤーの模擬戦闘]]></Value>
+    <Value Lang="en"><![CDATA[Start multiplayer-simulation]]></Value>
+    <Value Lang="zh-cn"><![CDATA[进行多人模拟]]></Value>
+    <Value Lang="zh-tc"><![CDATA[進行多人模擬]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Start multiplayer-simulation]]></Value>
+    <Value Lang="th"><![CDATA[Start multiplayer-simulation]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_unready">
+    <Neutral><![CDATA[Cancel ready]]></Neutral>
+    <Value Lang="_"><![CDATA[準備解除]]></Value>
+    <Value Lang="en"><![CDATA[Cancel ready]]></Value>
+    <Value Lang="zh-cn"><![CDATA[取消准备]]></Value>
+    <Value Lang="zh-tc"><![CDATA[取消準備]]></Value>
+    <Value Lang="ko-kr"><![CDATA[준비 취소]]></Value>
+    <Value Lang="th"><![CDATA[ยกเลิกพร้อม]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_unsynced">
+    <Neutral><![CDATA[Not synced]]></Neutral>
+    <Value Lang="_"><![CDATA[まだ同期化しない]]></Value>
+    <Value Lang="en"><![CDATA[Not synced]]></Value>
+    <Value Lang="zh-cn"><![CDATA[未同步]]></Value>
+    <Value Lang="zh-tc"><![CDATA[未同步]]></Value>
+    <Value Lang="ko-kr"><![CDATA[Not synced]]></Value>
+    <Value Lang="th"><![CDATA[Not synced]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_map">
+    <Neutral><![CDATA[Simulation map]]></Neutral>
+    <Value Lang="_"><![CDATA[模擬戦マップ]]></Value>
+    <Value Lang="en"><![CDATA[Simulation map]]></Value>
+    <Value Lang="zh-cn"><![CDATA[模拟战地图]]></Value>
+    <Value Lang="zh-tc"><![CDATA[模擬戰地圖]]></Value>
+    <Value Lang="ko-kr"><![CDATA[모의전 맵]]></Value>
+    <Value Lang="th"><![CDATA[Simulation map]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_map_none">
+    <Neutral><![CDATA[Not chosen]]></Neutral>
+    <Value Lang="_"><![CDATA[未選択]]></Value>
+    <Value Lang="en"><![CDATA[Not chosen]]></Value>
+    <Value Lang="zh-cn"><![CDATA[未选择]]></Value>
+    <Value Lang="zh-tc"><![CDATA[未選擇]]></Value>
+    <Value Lang="ko-kr"><![CDATA[선택 안 됨]]></Value>
+    <Value Lang="th"><![CDATA[Not chosen]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_map_chosen">
+    <Neutral><![CDATA[Chosen]]></Neutral>
+    <Value Lang="_"><![CDATA[選択済み]]></Value>
+    <Value Lang="en"><![CDATA[Chosen]]></Value>
+    <Value Lang="zh-cn"><![CDATA[已选择]]></Value>
+    <Value Lang="zh-tc"><![CDATA[已選擇]]></Value>
+    <Value Lang="ko-kr"><![CDATA[선택됨]]></Value>
+    <Value Lang="th"><![CDATA[Chosen]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_editmap">
+    <Neutral><![CDATA[Choose / edit map]]></Neutral>
+    <Value Lang="_"><![CDATA[マップを選択・編集]]></Value>
+    <Value Lang="en"><![CDATA[Choose / edit map]]></Value>
+    <Value Lang="zh-cn"><![CDATA[选择与编辑地图]]></Value>
+    <Value Lang="zh-tc"><![CDATA[選擇與編輯地圖]]></Value>
+    <Value Lang="ko-kr"><![CDATA[맵 선택/편집]]></Value>
+    <Value Lang="th"><![CDATA[Choose / edit map]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_choosefirst">
+    <Neutral><![CDATA[Choose a simulation map first]]></Neutral>
+    <Value Lang="_"><![CDATA[先に模擬戦マップを選んでください]]></Value>
+    <Value Lang="en"><![CDATA[Choose a simulation map first]]></Value>
+    <Value Lang="zh-cn"><![CDATA[请先选择模拟战地图]]></Value>
+    <Value Lang="zh-tc"><![CDATA[請先選擇模擬戰地圖]]></Value>
+    <Value Lang="ko-kr"><![CDATA[먼저 모의전 맵을 선택하세요]]></Value>
+    <Value Lang="th"><![CDATA[Choose a simulation map first]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_toroom">
+    <Neutral><![CDATA[Back to room]]></Neutral>
+    <Value Lang="_"><![CDATA[部屋に戻る]]></Value>
+    <Value Lang="en"><![CDATA[Back to room]]></Value>
+    <Value Lang="zh-cn"><![CDATA[返回房间]]></Value>
+    <Value Lang="zh-tc"><![CDATA[返回房間]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방으로 돌아가기]]></Value>
+    <Value Lang="th"><![CDATA[กลับไปยังห้อง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_toroomconfirm">
+    <Neutral><![CDATA[End the simulation and bring everyone back to the room?]]></Neutral>
+    <Value Lang="_"><![CDATA[シミュレーションを終了し、全員を部屋に戻しますか？]]></Value>
+    <Value Lang="en"><![CDATA[End the simulation and bring everyone back to the room?]]></Value>
+    <Value Lang="zh-cn"><![CDATA[结束模拟战，让所有人回到房间？]]></Value>
+    <Value Lang="zh-tc"><![CDATA[結束模擬戰，讓所有人回到房間？]]></Value>
+    <Value Lang="ko-kr"><![CDATA[시뮬레이션을 끝내고 모두 방으로 돌아가시겠습니까?]]></Value>
+    <Value Lang="th"><![CDATA[จบการจำลองและพาทุกคนกลับไปยังห้องหรือไม่]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_sim_rules">
+    <Neutral><![CDATA[Room settings]]></Neutral>
+    <Value Lang="_"><![CDATA[部屋の設定]]></Value>
+    <Value Lang="en"><![CDATA[Room settings]]></Value>
+    <Value Lang="zh-cn"><![CDATA[房间设置]]></Value>
+    <Value Lang="zh-tc"><![CDATA[房間設定]]></Value>
+    <Value Lang="ko-kr"><![CDATA[방 설정]]></Value>
+    <Value Lang="th"><![CDATA[การตั้งค่าห้อง]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_player_state">
+    <Neutral><![CDATA[Starting state]]></Neutral>
+    <Value Lang="_"><![CDATA[初期状態]]></Value>
+    <Value Lang="en"><![CDATA[Starting state]]></Value>
+    <Value Lang="zh-cn"><![CDATA[玩家初始状态]]></Value>
+    <Value Lang="zh-tc"><![CDATA[玩家初始狀態]]></Value>
+    <Value Lang="ko-kr"><![CDATA[플레이어 초기 상태]]></Value>
+    <Value Lang="th"><![CDATA[สถานะเริ่มต้นของผู้เล่น]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_player_state_hp">
+    <Neutral><![CDATA[HP (%)]]></Neutral>
+    <Value Lang="_"><![CDATA[HP (%)]]></Value>
+    <Value Lang="en"><![CDATA[HP (%)]]></Value>
+    <Value Lang="zh-cn"><![CDATA[血量 (%)]]></Value>
+    <Value Lang="zh-tc"><![CDATA[血量 (%)]]></Value>
+    <Value Lang="ko-kr"><![CDATA[HP (%)]]></Value>
+    <Value Lang="th"><![CDATA[HP (%)]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_player_state_mp">
+    <Neutral><![CDATA[MP (%)]]></Neutral>
+    <Value Lang="_"><![CDATA[MP (%)]]></Value>
+    <Value Lang="en"><![CDATA[MP (%)]]></Value>
+    <Value Lang="zh-cn"><![CDATA[蓝量 (%)]]></Value>
+    <Value Lang="zh-tc"><![CDATA[藍量 (%)]]></Value>
+    <Value Lang="ko-kr"><![CDATA[MP (%)]]></Value>
+    <Value Lang="th"><![CDATA[MP (%)]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_player_state_crack">
+    <Neutral><![CDATA[Gauge cracks (0-21)]]></Neutral>
+    <Value Lang="_"><![CDATA[ゲージのひび (0-21)]]></Value>
+    <Value Lang="en"><![CDATA[Gauge cracks (0-21)]]></Value>
+    <Value Lang="zh-cn"><![CDATA[蓝条碎裂度 (0-21)]]></Value>
+    <Value Lang="zh-tc"><![CDATA[藍條碎裂度 (0-21)]]></Value>
+    <Value Lang="ko-kr"><![CDATA[마나 게이지 균열 (0-21)]]></Value>
+    <Value Lang="th"><![CDATA[รอยแตกของแถบมานา (0-21)]]></Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_boss">
+    <Neutral>Boss</Neutral>
+    <Value Lang="_">ボス戦</Value>
+    <Value Lang="en">Boss</Value>
+    <Value Lang="zh-cn">Boss 战</Value>
+    <Value Lang="zh-tc">Boss 戰</Value>
+    <Value Lang="ko-kr">보스전</Value>
+    <Value Lang="th">ศึกบอส</Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_appendboss">
+    <Neutral>Add boss fight</Neutral>
+    <Value Lang="_">ボス戦を追加</Value>
+    <Value Lang="en">Add boss fight</Value>
+    <Value Lang="zh-cn">添加 Boss 战</Value>
+    <Value Lang="zh-tc">新增 Boss 戰</Value>
+    <Value Lang="ko-kr">보스전 추가</Value>
+    <Value Lang="th">เพิ่มศึกบอส</Value>
+  </Entry>
+  <Entry Key="cradlenoels_route_bossrounds">
+    <Neutral>Boss rounds</Neutral>
+    <Value Lang="_">ボス戦を含める</Value>
+    <Value Lang="en">Boss rounds</Value>
+    <Value Lang="zh-cn">启用 Boss 房</Value>
+    <Value Lang="zh-tc">啟用 Boss 房</Value>
+    <Value Lang="ko-kr">보스전 포함</Value>
+    <Value Lang="th">รวมศึกบอส</Value>
   </Entry>
 </CradleLoader.Lang>

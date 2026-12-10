@@ -71,6 +71,8 @@ internal sealed partial class RoomSession
     internal readonly List<ChatLine> Chat = new();
     internal long ChatRevision { get; private set; }
     private readonly HashSet<int> introduced = new();
+    // Joined while the simulation lobby was open and not taken there yet.
+    private readonly HashSet<NetPeer> arriving = new();
 
     private static string Clean(string value, int limit)
     {

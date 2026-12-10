@@ -46,11 +46,13 @@ internal sealed class RoomViewModel : CuiViewModel
             RotationMode.Default => RotationMode.Custom,
             RotationMode.Custom => RotationMode.Random,
             _ => RotationMode.Default
-        }, () => CanManage);
+        }, () => EditMode);
+        SimulationCommand = new CuiCommand(() => SimulationRequested?.Invoke(), () => CanStartSimulation);
         EditLoadoutCommand = new CuiCommand(TitleFlow.RequestLoadout);
         EditPluginsCommand = new CuiCommand(TitleFlow.RequestPlugins);
         EditSkillsCommand = new CuiCommand(TitleFlow.RequestSkills);
         EditMagicCommand = new CuiCommand(TitleFlow.RequestMagic);
+        EditPlayerStateCommand = new CuiCommand(TitleFlow.RequestPlayerState);
         CycleSpawnCommand = new CuiCommand(() => Settings.SpawnMode = Settings.SpawnMode switch
         {
             EnemySpawnMode.StarterOnly => EnemySpawnMode.SmartAverage,
@@ -73,25 +75,26 @@ internal sealed class RoomViewModel : CuiViewModel
         {
             if (e.PropertyName == nameof(Settings.MainMode) || e.PropertyName == nameof(Settings.Assignment) || e.PropertyName == nameof(Settings.SpawnMode))
                 RefreshRuleControls();
-            if (e.PropertyName == nameof(Settings.RoundCount))
-            {
-                OnPropertyChanged(nameof(EditRounds));
-                OnPropertyChanged(nameof(DisplayRounds));
-                ActionCommand.RaiseCanExecuteChanged();
-            }
+            if (e.PropertyName is nameof(Settings.RoundCount) or nameof(Settings.Mode) or nameof(Settings.IsSimulation))
+                RefreshRoundControls();
         };
         Players.CollectionChanged += (_, e) =>
         {
             if (e.NewItems != null)
                 foreach (RoomPlayer p in e.NewItems) RefreshFactionControl(p);
             ActionCommand.RaiseCanExecuteChanged();
+            SimulationCommand.RaiseCanExecuteChanged();
         };
         RefreshFactionControl(LocalPlayer);
     }
 
     public bool IsHost { get; }
-    public bool CanManage => IsHost && !Started;
+    // In the simulation lobby the room is started, but the host may still change the rules.
+    public bool CanManage => IsHost && (!Started || SimLobby);
     public bool ReadOnly => !CanManage;
+    // The map mode is fixed while the simulation lobby is open.
+    public bool EditMode => CanManage && !SimLobby;
+    public bool ViewMode => !EditMode;
     public bool EditAssignment => CanManage && Settings.HasPlayerCombat;
     public bool ViewAssignment => ReadOnly && Settings.HasPlayerCombat;
     public bool EditFactions => CanManage && Settings.UsesFactions;
@@ -102,6 +105,18 @@ internal sealed class RoomViewModel : CuiViewModel
     public bool ViewLocalTargets => ViewSpawns && Settings.SpawnMode != EnemySpawnMode.StarterOnly;
     public bool EditRounds => CanManage && Settings.UsesRoundInput;
     public bool DisplayRounds => !EditRounds;
+    // A simulation has no rounds, initial danger or danger cap; the route settings are hidden for it.
+    public bool RouteSettings => !Settings.IsSimulation;
+    public bool ShowRoundsText => DisplayRounds && RouteSettings;
+    public bool EditInitialDanger => CanManage && RouteSettings;
+    public bool ViewInitialDanger => ReadOnly && RouteSettings;
+    public bool EditUnlockDangerCap => CanManage && RouteSettings;
+    public bool ViewUnlockDangerCap => ReadOnly && RouteSettings;
+    public bool EditDangerPerRound => CanManage && RouteSettings;
+    public bool ViewDangerPerRound => ReadOnly && RouteSettings;
+    public bool EditSimUnlimited => CanManage && Settings.IsSimulation;
+    public bool ViewSimUnlimited => ReadOnly && Settings.IsSimulation;
+    internal bool CanStartSimulation => IsHost && !Started;
     internal bool AllReady => Players.Count >= 2 && Settings.RoundCount > 0 && Players.All(p => p.IsHost || p.Ready);
     internal HostRoomSettings HostSettings { get; }
     public RoomPlayer LocalPlayer { get; }
@@ -120,6 +135,7 @@ internal sealed class RoomViewModel : CuiViewModel
     internal event Action<RoomPlayer> KickRequested;
     internal event Action<bool> ReadyRequested;
     internal event Action StartRequested;
+    internal event Action SimulationRequested;
     internal event Action NextFactionRequested;
 
     private void RandomizeBackground()
@@ -130,7 +146,27 @@ internal sealed class RoomViewModel : CuiViewModel
     }
 
     private void RefreshFactionControl(RoomPlayer p) =>
-        p.SetFactionControls(Settings.UsesFactions && Settings.Assignment == FactionAssignment.PlayerChoice, !Started);
+        p.SetFactionControls(Settings.UsesFactions && Settings.Assignment == FactionAssignment.PlayerChoice, !Started || SimLobby);
+
+    private void RefreshRoundControls()
+    {
+        OnPropertyChanged(nameof(EditRounds));
+        OnPropertyChanged(nameof(DisplayRounds));
+        OnPropertyChanged(nameof(ShowRoundsText));
+        OnPropertyChanged(nameof(RouteSettings));
+        OnPropertyChanged(nameof(RoundsButtonLabel));
+        OnPropertyChanged(nameof(EditInitialDanger));
+        OnPropertyChanged(nameof(ViewInitialDanger));
+        OnPropertyChanged(nameof(EditUnlockDangerCap));
+        OnPropertyChanged(nameof(ViewUnlockDangerCap));
+        OnPropertyChanged(nameof(EditDangerPerRound));
+        OnPropertyChanged(nameof(ViewDangerPerRound));
+        OnPropertyChanged(nameof(EditSimUnlimited));
+        OnPropertyChanged(nameof(ViewSimUnlimited));
+        OnPropertyChanged(nameof(EditMode));
+        OnPropertyChanged(nameof(ViewMode));
+        ActionCommand.RaiseCanExecuteChanged();
+    }
 
     private void RefreshRuleControls()
     {
@@ -155,6 +191,23 @@ internal sealed class RoomViewModel : CuiViewModel
         ActionCommand.RaiseCanExecuteChanged();
     }
 
+    // Set by the room session. Changes only notify; the simulation lobby is the started room before the battle.
+    private bool simLobby;
+    internal bool SimLobby
+    {
+        get => simLobby;
+        set
+        {
+            if (!Set(ref simLobby, value, nameof(SimLobby))) return;
+            OnPropertyChanged(nameof(CanManage));
+            OnPropertyChanged(nameof(ReadOnly));
+            RefreshRoundControls();
+            RefreshRuleControls();
+            CycleMainModeCommand.RaiseCanExecuteChanged();
+            CycleModeCommand.RaiseCanExecuteChanged();
+        }
+    }
+
     internal void MarkStarted(bool value = true)
     {
         if (!Set(ref started, value, nameof(Started))) return;
@@ -165,13 +218,14 @@ internal sealed class RoomViewModel : CuiViewModel
         OnPropertyChanged(nameof(DisplayRounds));
         OnPropertyChanged(nameof(ActionLabel));
         OnPropertyChanged(nameof(DetailsLabel));
-        OnPropertyChanged(nameof(RoundsButtonLabel));
+        RefreshRoundControls();
         RefreshRuleControls();
         CycleMainModeCommand.RaiseCanExecuteChanged();
         EditPlayerCommand.RaiseCanExecuteChanged();
         RandomizeBackgroundCommand.RaiseCanExecuteChanged();
         CycleModeCommand.RaiseCanExecuteChanged();
         ActionCommand.RaiseCanExecuteChanged();
+        SimulationCommand.RaiseCanExecuteChanged();
     }
 
     public CuiCommand ExitCommand { get; }
@@ -187,9 +241,11 @@ internal sealed class RoomViewModel : CuiViewModel
     public CuiCommand EditPluginsCommand { get; }
     public CuiCommand EditSkillsCommand { get; }
     public CuiCommand EditMagicCommand { get; }
+    public CuiCommand EditPlayerStateCommand { get; }
     public CuiCommand CycleSpawnCommand { get; }
     public CuiCommand<RoomPlayer> KickCommand { get; }
     public CuiCommand ActionCommand { get; }
+    public CuiCommand SimulationCommand { get; }
 }
 
 internal sealed class RoomPlayer : CuiViewModel

@@ -17,7 +17,103 @@ internal static class Patch_EnemyCreated
 [HarmonyPatch(typeof(SummonerPlayer), nameof(SummonerPlayer.prepareEnemyConentFromScript))]
 internal static class Patch_EnemyCounts
 {
-    private static void Postfix(SummonerPlayer __instance, List<SmnEnemyKind> AKindL) => EnemySync.Configure(__instance, AKindL);
+    private static void Postfix(SummonerPlayer __instance, List<SmnEnemyKind> AKindL, ref SummonerPlayer.SPCntInfo CI)
+    {
+        EnemySync.Configure(__instance, AKindL);
+        if (EnemySync.IsBossSummoner(__instance.Summoner))
+        {
+            __instance.Summoner.fatal_key = null;
+            __instance.bgm_replace = MatchFlow.Field.Region == "forest" ? "BGM_battle_nusi" : "BGM_battle_spider";
+        }
+        if (!EnemySync.IsHostBossSummoner(__instance)) return;
+        CI.max_enemy_count = EnemySync.ScaleBossCount(CI.max_enemy_count);
+        if (CI.OEnemyCountMax == null) return;
+        foreach (var pair in CI.OEnemyCountMax)
+            if (!pair.Key.StartsWith("BOSS_", System.StringComparison.Ordinal)) pair.Value[0] = EnemySync.ScaleBossCount(pair.Value[0]);
+    }
+}
+
+[HarmonyPatch(typeof(SummonerPlayer), nameof(SummonerPlayer.callFollowerEnemy))]
+internal static class Patch_BossFollowers
+{
+    private static bool Prefix(SummonerPlayer __instance, ref int summonable, ref int __result, out XX.XorsMaker __state)
+    {
+        __state = null;
+        // A guest's Boss spawns nobody: it acts on the host's result, and the followers arrive as replicas.
+        if (EnemySync.IsBossSummoner(__instance.Summoner) && !EnemySync.IsHost)
+        {
+            __result = BossSync.TakeFollowers();
+            return false;
+        }
+        if (EnemySync.IsHostBossSummoner(__instance))
+        {
+            if (summonable > 0) summonable = EnemySync.ScaleBossCount(summonable);
+            // Only the host draws for the followers.
+            __state = BossSync.Aside();
+        }
+        return true;
+    }
+
+    private static void Finalizer(XX.XorsMaker __state) => BossSync.Leave(__state);
+
+    private static void Postfix(SummonerPlayer __instance, int __result)
+    {
+        if (EnemySync.IsHostBossSummoner(__instance)) BossSync.FollowersCalled(__result);
+    }
+}
+
+[HarmonyPatch(typeof(M2LpSummon), nameof(M2LpSummon.getActvEffectType))]
+internal static class Patch_BossOpeningFlash
+{
+    private static void Postfix(M2LpSummon __instance, ref M2LpSummon.ACTV_EFFECT __result)
+    {
+        if (EnemySync.IsBossSummoner(__instance.Reader)) __result = M2LpSummon.ACTV_EFFECT.EVENT;
+    }
+}
+
+[HarmonyPatch(typeof(NelNBoss_Nusi), nameof(NelNBoss_Nusi.quitSummonAndAppear))]
+internal static class Patch_NusiEntrance
+{
+    private static void Prefix(NelNBoss_Nusi __instance, out bool __state) =>
+        __state = __instance.ATentacleL == null && EnemySync.IsBossSummoner(__instance.Summoner?.Summoner);
+
+    private static void Postfix(NelNBoss_Nusi __instance, bool __state)
+    {
+        if (!__state || __instance.ATentacleL == null) return;
+        __instance.playSndPos("nusivo_grawl");
+        __instance.Mp.M2D.Cam.Qu.Vib(5f, 18f, 2f);
+    }
+}
+
+[HarmonyPatch(typeof(MistManager), nameof(MistManager.addMistGenerator))]
+internal static class Patch_BossMist
+{
+    private static void Postfix(MistManager.MistKind K, int amount, int mapx, int mapy, bool no_expand_rc, bool mergeable, int __result)
+    {
+        if (__result >= 0) EnemySync.PublishMist(K, amount, mapx, mapy, no_expand_rc, mergeable);
+    }
+}
+
+[HarmonyPatch(typeof(SummonerPlayer), nameof(SummonerPlayer.initSummonedPre))]
+internal static class Patch_BossHealth
+{
+    private static void Prefix(SummonerPlayer __instance, NelEnemy En) => EnemySync.ScaleBossHealth(__instance, En);
+}
+
+[HarmonyPatch]
+internal static class Patch_SpiderHealthThresholds
+{
+    private static IEnumerable<MethodBase> TargetMethods()
+    {
+        yield return AccessTools.PropertyGetter(typeof(DIFF), nameof(DIFF.boss_spider_lastattack_hp_max));
+        yield return AccessTools.PropertyGetter(typeof(DIFF), nameof(DIFF.bsspider_damage_stack_for_danmaku));
+    }
+
+    private static void Postfix(ref int __result)
+    {
+        if (EnemySync.BossRound && MatchFlow.Field?.BossKey == "BOSS_SPIDER_0")
+            __result = EnemySync.ScaleBossCount(__result);
+    }
 }
 
 [HarmonyPatch(typeof(EnemySummoner), nameof(EnemySummoner.close))]
@@ -41,7 +137,8 @@ internal static class Patch_EnemyTarget
 internal static class Patch_ReplicaEnemyAttack
 {
     private static IEnumerable<MethodBase> TargetMethods() => EnemyMethods.Overrides(nameof(NelEnemy.initPublishAtk));
-    private static bool Prefix(NelEnemy __instance) => !EnemySync.IsReplica(__instance);
+    // A guest's running Boss publishes its attacks, which some moves advance on; they still harm nobody here.
+    private static bool Prefix(NelEnemy __instance) => !EnemySync.IsReplica(__instance) || BossSync.IsRunning(__instance);
 }
 
 [HarmonyPatch(typeof(NAI), nameof(NAI.AimPr), MethodType.Setter)]
@@ -49,7 +146,8 @@ internal static class Patch_EnemyRetarget
 {
     private static void Prefix(NAI __instance, ref M2Attackable __0)
     {
-        if (__0 != null && EnemySync.IsOwner(__instance.En)) __0 = EnemySync.Nearest(__instance.En);
+        if (BossSync.HostTarget(__instance.En) is { } hosted) __0 = hosted;
+        else if (__0 != null && EnemySync.IsOwner(__instance.En)) __0 = EnemySync.Nearest(__instance.En);
     }
 }
 
@@ -78,8 +176,10 @@ internal static class Patch_ReplicaSimulation
     private static IEnumerable<MethodBase> TargetMethods() => EnemyMethods.Overrides(nameof(NelEnemy.runPre), nameof(NelEnemy.runPhysics), nameof(NelEnemy.runPost));
     private static bool Prefix(NelEnemy __instance, MethodBase __originalMethod)
     {
-        if (!EnemySync.IsReplica(__instance)) return true;
-        if (__originalMethod.Name == nameof(NelEnemy.runPre)) __instance.Anm?.runPre(0f);
+        // A guest's Boss runs the native code once it has appeared; other replicas only animate.
+        if (!EnemySync.IsReplica(__instance) || BossSync.IsRunning(__instance)) return true;
+        if (__originalMethod.Name == nameof(NelEnemy.runPre) && !BossSync.IsGuestPart(__instance))
+            __instance.Anm?.runPre(0f);
         if (__originalMethod.Name == nameof(NelEnemy.runPost)) __instance.Anm?.runPost(0f);
         return false;
     }

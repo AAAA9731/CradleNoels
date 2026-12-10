@@ -8,8 +8,8 @@ using LiteNetLib.Utils;
 namespace CradleNoels.Network;
 
 // Everything from Pose on is an in-match message: Pose is a sequenced (unreliable) state stream, the others are reliable.
-internal enum RoomMessage : byte { Welcome, Roster, Settings, Profile, Ready, NextFaction, Start, Pose, Loaded, Begin, Hit, Damage, Magic, Clock, Knockout, RescueDone, Life, Result, ResultAck, Chat, Continue, Score, AppliedHit, Advance, Enemy, EnemyImpact, EncounterClear, EnemyShot, EnemyEffect }
-internal enum RoomEnd : byte { None, Lost, Kicked, Password, Ping, Started, Version, Closed }
+internal enum RoomMessage : byte { Welcome, Roster, Settings, Profile, Ready, NextFaction, Start, Pose, Loaded, Begin, Hit, Damage, Magic, Clock, Knockout, RescueDone, Life, Result, ResultAck, Chat, Continue, Score, AppliedHit, Advance, Enemy, EnemyImpact, EncounterClear, EnemyShot, EnemyEffect, SimState, SimRequest, SimFile, SimReady, SimStart, SimEnd, BossMist, BossShotClash }
+internal enum RoomEnd : byte { None, Lost, Kicked, Password, Ping, Started, Version, Closed, Timeout, ModMismatch }
 
 /// <summary>One hit on a player as the attacker's machine computed it: the damage and what decides how the victim is thrown.</summary>
 internal struct HitInfo
@@ -114,7 +114,7 @@ internal sealed class RoomWireCatalog
 
 internal static class RoomWire
 {
-    internal const string Protocol = "CradleNoels/lobby/17";
+    internal const string Protocol = "CradleNoels/lobby/25";
 
     internal static void WriteSettings(NetDataWriter w, RoomMatchSettings s)
     {
@@ -145,6 +145,12 @@ internal static class RoomWire
             WriteEntries(w, slot.Encounter.Enemies);
             w.Put((byte)MapWeather.Mask(slot.Encounter.Weather));
         }
+        w.Put(s.DangerPerRound);
+        w.Put(s.SimUnlimitedTime);
+        w.Put(s.StartHp);
+        w.Put(s.StartMp);
+        w.Put(s.StartCrack);
+        w.Put(s.BossRounds);
     }
 
     private static void WriteEntries(NetDataWriter writer, IList<RoomConfigEntry> entries)
@@ -182,6 +188,12 @@ internal static class RoomWire
                 Battlefield = reader.GetString(), UseNative = reader.GetBool(), Enemies = ReadEntries(reader), Weather = reader.GetByte()
             };
         }
+        config.DangerPerRound = reader.GetInt();
+        config.SimUnlimitedTime = reader.GetBool();
+        config.StartHp = reader.GetInt();
+        config.StartMp = reader.GetInt();
+        config.StartCrack = reader.GetInt();
+        config.BossRounds = reader.GetBool();
         CheckEnd(reader);
         config.Apply(target, content);
     }

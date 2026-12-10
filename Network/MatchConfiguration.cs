@@ -30,8 +30,16 @@ internal sealed class MatchConfiguration
     public EnemySpawnMode SpawnMode { get; set; }
     public bool OnlyLocalEnemyTargets { get; set; } = true;
     public int Rounds { get; set; }
+    [JsonProperty(Required = Required.Default)] public bool BossRounds { get; set; } = true;
     public bool UnlockDangerCap { get; set; }
     public int InitialDanger { get; set; }
+    // Added after the first presets were saved: a missing value means no growth and no time limit change.
+    [JsonProperty(Required = Required.Default)] public int DangerPerRound { get; set; }
+    [JsonProperty(Required = Required.Default)] public bool SimUnlimitedTime { get; set; }
+    // Added later: a missing value keeps the default start state (full HP and MP, no cracks).
+    [JsonProperty(Required = Required.Default)] public int StartHp { get; set; } = 100;
+    [JsonProperty(Required = Required.Default)] public int StartMp { get; set; } = 100;
+    [JsonProperty(Required = Required.Default)] public int StartCrack { get; set; }
     public int MinStrength { get; set; }
     public int MaxStrength { get; set; }
     public int Randomness { get; set; }
@@ -65,13 +73,16 @@ internal sealed class MatchConfiguration
         public int Weather { get; set; }
     }
 
-    internal static byte[] Encode(RoomMatchSettings s)
+    // A saved preset keeps the route order, never the running simulation.
+    internal static byte[] Encode(RoomMatchSettings s, bool preset = false)
     {
         var config = new MatchConfiguration
         {
             Version = 1, Seed = s.NextMatchSeed, MainMode = s.MainMode, Assignment = s.Assignment,
-            FactionCount = s.FactionCount, RoundOrder = s.Mode, SpawnMode = s.SpawnMode, Rounds = s.Rounds, OnlyLocalEnemyTargets = s.OnlyLocalEnemyTargets,
-            InitialDanger = s.InitialDanger, UnlockDangerCap = s.UnlockDangerCap,
+            FactionCount = s.FactionCount, RoundOrder = preset ? s.RouteMode : s.Mode, SpawnMode = s.SpawnMode, Rounds = s.Rounds, OnlyLocalEnemyTargets = s.OnlyLocalEnemyTargets,
+            InitialDanger = s.InitialDanger, UnlockDangerCap = s.UnlockDangerCap, BossRounds = s.BossRounds,
+            DangerPerRound = s.DangerPerRound, SimUnlimitedTime = s.SimUnlimitedTime,
+            StartHp = s.StartHp, StartMp = s.StartMp, StartCrack = s.StartCrack,
             MinStrength = s.MinStrength, MaxStrength = s.MaxStrength, Randomness = s.Randomness,
             Loadout = s.Loadout.Select(Entry.From).ToArray(),
             DisabledPlugins = s.DisabledPlugins.Select(Entry.From).ToArray(),
@@ -107,7 +118,8 @@ internal sealed class MatchConfiguration
     {
         if (Version != 1 || !Enum.IsDefined(typeof(GameMode), MainMode) || !Enum.IsDefined(typeof(FactionAssignment), Assignment)
             || !Enum.IsDefined(typeof(RotationMode), RoundOrder) || !Enum.IsDefined(typeof(EnemySpawnMode), SpawnMode)
-            || FactionCount < 2 || Rounds < 1 || InitialDanger < 0 || MinStrength < 1 || MaxStrength > 4
+            || FactionCount < 2 || Rounds < 1 || InitialDanger < 0 || DangerPerRound < 0 || MinStrength < 1 || MaxStrength > 4
+            || StartHp is < 1 or > 100 || StartMp is < 0 or > 100 || StartCrack is < 0 or > 21
             || MinStrength > MaxStrength || Randomness is < 0 or > 100 || Sequence == null)
             throw new InvalidDataException("Invalid match settings.");
 
@@ -131,12 +143,18 @@ internal sealed class MatchConfiguration
         target.MainMode = MainMode;
         target.Assignment = Assignment;
         target.FactionCount = FactionCount;
-        target.Mode = RoundOrder;
+        target.Mode = restorePreset && RoundOrder == RotationMode.Simulation ? RotationMode.Default : RoundOrder;
         target.SpawnMode = SpawnMode;
         target.OnlyLocalEnemyTargets = OnlyLocalEnemyTargets;
         target.Rounds = Rounds;
+        target.BossRounds = BossRounds;
         target.UnlockDangerCap = UnlockDangerCap;
         target.InitialDanger = InitialDanger;
+        target.DangerPerRound = DangerPerRound;
+        target.SimUnlimitedTime = SimUnlimitedTime;
+        target.StartHp = StartHp;
+        target.StartMp = StartMp;
+        target.StartCrack = StartCrack;
         target.MinStrength = MinStrength;
         target.MaxStrength = MaxStrength;
         target.Randomness = Randomness;

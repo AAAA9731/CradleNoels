@@ -1,4 +1,5 @@
-﻿using System;
+﻿using CradleNoels.Room.Map;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -14,9 +15,11 @@ namespace CradleNoels.Network;
 // Poll on the title thread. Only the host accepts roster/rule changes; client requests carry no player ID.
 internal sealed partial class RoomSession : IDisposable
 {
+    private const long JoinTimeoutMs = 10000;
     private readonly NetManager net;
     private readonly HostRoomSettings host;
     private readonly RoomWireCatalog catalog;
+    private readonly string mods;
     private readonly Dictionary<NetPeer, RoomPlayer> members = new();
     private readonly HashSet<NetPeer> pendingResult = new();
     internal bool ResultDelivered => pendingResult.Count == 0;
@@ -45,16 +48,18 @@ internal sealed partial class RoomSession : IDisposable
     private readonly NetDataWriter poseWriter = new();
     private bool rosterDirty, profileDirty, gotRoster, gotSettings, disposed;
 
-    private RoomSession(HostRoomSettings host, RoomWireCatalog catalog)
+    private RoomSession(HostRoomSettings host, RoomWireCatalog catalog, string mods)
     {
         this.host = host;
         this.catalog = catalog;
+        this.mods = mods ?? ModList.Digest;
         var listener = new EventBasedNetListener();
         net = new NetManager(listener) { AutoRecycle = true };
         listener.ConnectionRequestEvent += Accept;
         listener.PeerConnectedEvent += Connected;
         listener.PeerDisconnectedEvent += Disconnected;
         listener.NetworkReceiveEvent += Receive;
+        RoundTransition += ResetSim;
         listener.NetworkLatencyUpdateEvent += (peer, ping) =>
         {
             if (host?.ShouldKickForPing(ping) == true && members.ContainsKey(peer)) Remove(peer, RoomEnd.Ping);
@@ -81,9 +86,9 @@ internal sealed partial class RoomSession : IDisposable
     internal event Action<int, int, int> RescueCompleted;
     internal event Action<int, LifeState, int, int, int> LifeReceived;
 
-    internal static RoomSession OpenHost(HostRoomSettings settings, RoomWireCatalog catalog = null, string presetPath = null)
+    internal static RoomSession OpenHost(HostRoomSettings settings, RoomWireCatalog catalog = null, string presetPath = null, string mods = null)
     {
-        var s = new RoomSession(settings, catalog ?? new RoomWireCatalog());
+        var s = new RoomSession(settings, catalog ?? new RoomWireCatalog(), mods);
         s.presetPath = presetPath ?? Path.Combine(CradleLoader.CLAPI.Paths.ConfigDir, "CradleNoels", "room.json");
         try
         {
@@ -106,15 +111,16 @@ internal sealed partial class RoomSession : IDisposable
         catch { s.Dispose(); throw; }
     }
 
-    internal static RoomSession Join(string address, int port, string password, RoomWireCatalog catalog = null)
+    internal static RoomSession Join(string address, int port, string password, RoomWireCatalog catalog = null, string mods = null)
     {
-        var s = new RoomSession(null, catalog ?? new RoomWireCatalog());
+        var s = new RoomSession(null, catalog ?? new RoomWireCatalog(), mods);
         try
         {
             if (!s.net.Start()) throw new IOException("Could not open a client socket.");
             var login = new NetDataWriter();
             login.Put(RoomWire.Protocol);
             login.Put(password);
+            login.Put(s.mods);
             s.server = s.net.Connect(address, port, login) ?? throw new IOException("Could not connect to the host.");
             return s;
         }
@@ -128,6 +134,7 @@ internal sealed partial class RoomSession : IDisposable
         room.KickRequested += Kick;
         room.NextFactionRequested += NextLocalFaction;
         room.ReadyRequested += RequestReady;
+        room.SimulationRequested += StartSimulation;
         if (host != null)
         {
             InitializeMember(room.LocalPlayer);
@@ -153,7 +160,7 @@ internal sealed partial class RoomSession : IDisposable
 
     private void RefreshFactions()
     {
-        if (Room.Started) return;
+        if (Room.Started && !SimLobby) return;
         var settings = Room.Settings;
         var players = Room.Players;
         if (settings.UsesFactions && settings.Assignment == FactionAssignment.Random)
@@ -192,7 +199,7 @@ internal sealed partial class RoomSession : IDisposable
     private void NextFaction(RoomPlayer player)
     {
         var settings = Room.Settings;
-        if (Room.Started || !settings.UsesFactions || settings.Assignment != FactionAssignment.PlayerChoice) return;
+        if ((Room.Started && !SimLobby) || !settings.UsesFactions || settings.Assignment != FactionAssignment.PlayerChoice) return;
         player.PreferredFaction = player.Faction % settings.FactionCount + 1;
         player.Faction = player.PreferredFaction;
         rosterDirty = true;
@@ -209,12 +216,17 @@ internal sealed partial class RoomSession : IDisposable
     private void Accept(ConnectionRequest request)
     {
         if (End != RoomEnd.None) { request.Reject(new[] { (byte)RoomEnd.Closed }); return; }
-        if (host == null || Room.Started) { request.Reject(new[] { (byte)RoomEnd.Started }); return; }
+        if (host == null || (Room.Started && !SimLobby)) { request.Reject(new[] { (byte)RoomEnd.Started }); return; }
         var data = request.Data;
         if (!data.TryGetString(out string protocol) || protocol != RoomWire.Protocol)
             request.Reject(new[] { (byte)RoomEnd.Version });
-        else if (!data.TryGetString(out string password) || password != host.Password || data.AvailableBytes != 0)
+        else if (!data.TryGetString(out string password) || password != host.Password)
             request.Reject(new[] { (byte)RoomEnd.Password });
+        else if (!data.TryGetString(out string digest) || digest != mods || data.AvailableBytes != 0)
+        {
+            LogRoom("Refused a client with a different mod list.");
+            request.Reject(new[] { (byte)RoomEnd.ModMismatch });
+        }
         else request.Accept();
     }
 
@@ -222,7 +234,7 @@ internal sealed partial class RoomSession : IDisposable
     {
         if (host == null) return;
         if (End != RoomEnd.None) { peer.Disconnect(new[] { (byte)RoomEnd.Closed }); return; }
-        if (Room.Started) { peer.Disconnect(new[] { (byte)RoomEnd.Started }); return; }
+        if (Room.Started && !SimLobby) { peer.Disconnect(new[] { (byte)RoomEnd.Started }); return; }
         var player = new RoomPlayer(nextId++, false, false, true);
         members.Add(peer, player);
         InitializeMember(player);
@@ -237,6 +249,20 @@ internal sealed partial class RoomSession : IDisposable
         peer.Send(writer, DeliveryMethod.ReliableOrdered);
         foreach (var line in Chat) { line.Write(writer); peer.Send(writer, DeliveryMethod.ReliableOrdered); }
         rosterDirty = true;
+        // Joined during the simulation lobby: taken there once their name and skin are known.
+        if (Room.Started) arriving.Add(peer);
+    }
+
+    // Sends a late joiner into the running simulation, the same way everyone else got there.
+    private void BringIn(NetPeer peer)
+    {
+        RoomWire.WriteRoster(writer, Room);
+        foreach (var member in members.Keys) member.Send(writer, DeliveryMethod.ReliableOrdered);
+        writer.Reset();
+        // The receiver starts a series, which advances the epoch by one to the current one.
+        writer.Put((byte)RoomMessage.Start); writer.Put(epoch - 1);
+        writer.Put(MatchConfiguration.Encode(Room.Settings));
+        peer.Send(writer, DeliveryMethod.ReliableOrdered);
     }
 
     private void Disconnected(NetPeer peer, DisconnectInfo info)
@@ -249,7 +275,9 @@ internal sealed partial class RoomSession : IDisposable
         if (peer != server || End != RoomEnd.None) return;
         var data = info.AdditionalData;
         var reason = data?.AvailableBytes == 1 ? (RoomEnd)data.GetByte() : RoomEnd.None;
-        End = reason != RoomEnd.None && Enum.IsDefined(typeof(RoomEnd), reason) ? reason
+        bool sent = reason != RoomEnd.None && Enum.IsDefined(typeof(RoomEnd), reason);
+        if (!sent && !InRoom && (info.Reason == DisconnectReason.ConnectionFailed || info.Reason == DisconnectReason.Timeout)) End = RoomEnd.Timeout;
+        else End = sent ? reason
             : info.Reason == DisconnectReason.RemoteConnectionClose ? RoomEnd.Closed : RoomEnd.Lost;
     }
 
@@ -267,7 +295,9 @@ internal sealed partial class RoomSession : IDisposable
             }
             if (host != null)
             {
-                if (!members.TryGetValue(peer, out var sender) || Room.Started) return;
+                // In the simulation lobby guests may still choose their faction; nothing else changes after start.
+                if (!members.TryGetValue(peer, out var sender) || (Room.Started && (!SimLobby ||
+                    (kind != RoomMessage.NextFaction && !(kind == RoomMessage.Profile && arriving.Contains(peer)))))) return;
                 switch (kind)
                 {
                     case RoomMessage.Profile:
@@ -277,6 +307,7 @@ internal sealed partial class RoomSession : IDisposable
                         sender.SkinIndex = profile.Skin;
                         sender.NicknameBackground = profile.Background;
                         if (introduced.Add(sender.Id)) PublishChat(ChatKind.Joined, sender);
+                        if (arriving.Remove(peer)) BringIn(peer);
                         break;
                     case RoomMessage.NextFaction:
                         RoomWire.CheckEnd(data);
@@ -304,6 +335,7 @@ internal sealed partial class RoomSession : IDisposable
                     RoomId = roomId;
                     if (id <= 0) throw new InvalidDataException();
                     BindRoom(new RoomViewModel(false, localId: id));
+                    profileDirty = true;
                     LogRoom("Connected to room.");
                     break;
                 case RoomMessage.Settings when Room != null:
@@ -320,6 +352,7 @@ internal sealed partial class RoomSession : IDisposable
                 case RoomMessage.Roster when Room != null:
                     RoomWire.ReadRoster(data, Room);
                     gotRoster = true;
+                    SimChanged?.Invoke();
                     break;
                 default: throw new InvalidDataException();
             }
@@ -375,6 +408,21 @@ internal sealed partial class RoomSession : IDisposable
                 case RoomMessage.Loaded:
                     RoomWire.CheckEnd(data);
                     loaded.Add(sender.Id);
+                    SendSimState(peer);
+                    break;
+                case RoomMessage.SimRequest:
+                    RoomWire.CheckEnd(data);
+                    SendSimFile(peer);
+                    break;
+                case RoomMessage.SimReady:
+                    ReceiveSimReady(sender.Id, data);
+                    break;
+                case RoomMessage.BossShotClash:
+                    data.GetUShort();
+                    int shot = data.GetInt(), slot = data.GetInt(), tick = data.GetInt();
+                    var attack = BossShotRay.Read(data);
+                    RoomWire.CheckEnd(data);
+                    BossShotClashes.Receive(sender.Id, shot, slot, tick, attack);
                     break;
                 case RoomMessage.Hit:
                     int target = data.GetUShort();
@@ -390,8 +438,11 @@ internal sealed partial class RoomSession : IDisposable
                 case RoomMessage.Damage:
                 case RoomMessage.Magic:
                     data.GetUShort(); // The sender's claim is ignored: the id comes from the connection.
+                    if (EnemySync.BossRound && kind is RoomMessage.Enemy or RoomMessage.EnemyEffect or RoomMessage.EnemyShot or RoomMessage.EncounterClear)
+                        break;
                     var body = data.GetRemainingBytes();
                     Receive(sender.Id, kind, body);
+                    if (EnemySync.BossRound && kind == RoomMessage.EnemyImpact) break;
                     writer.Reset();
                     MatchHeader(writer, kind);
                     writer.Put((ushort)sender.Id);
@@ -441,6 +492,20 @@ internal sealed partial class RoomSession : IDisposable
                 RoomWire.CheckEnd(data);
                 if (History.Count > RoundIndex) MarkRoundReady(readyId);
                 break;
+            case RoomMessage.SimState:
+                ReceiveSimState(data);
+                break;
+            case RoomMessage.SimFile:
+                ReceiveSimFile(data);
+                break;
+            case RoomMessage.SimStart:
+                ReceiveSimStart(data);
+                break;
+            case RoomMessage.SimEnd:
+                RoomWire.CheckEnd(data);
+                if (!Room.Settings.IsSimulation) throw new InvalidDataException("Simulation end outside simulation mode.");
+                LeaveSimulation();
+                break;
             case RoomMessage.Advance:
                 RoomWire.CheckEnd(data);
                 AdvanceRound();
@@ -460,6 +525,7 @@ internal sealed partial class RoomSession : IDisposable
             case RoomMessage.Enemy:
             case RoomMessage.EnemyEffect:
             case RoomMessage.EnemyShot:
+            case RoomMessage.BossMist:
             case RoomMessage.EnemyImpact:
             case RoomMessage.EncounterClear:
             case RoomMessage.Damage:
@@ -505,7 +571,7 @@ internal sealed partial class RoomSession : IDisposable
     private void Receive(int id, RoomMessage kind, byte[] body)
     {
         var data = new NetDataReader(body);
-        if (kind is RoomMessage.EnemyEffect or RoomMessage.EnemyShot or RoomMessage.Enemy or RoomMessage.EnemyImpact or RoomMessage.EncounterClear) ReadEnemyMessage(id, kind, data);
+        if (kind is RoomMessage.EnemyEffect or RoomMessage.EnemyShot or RoomMessage.Enemy or RoomMessage.EnemyImpact or RoomMessage.EncounterClear or RoomMessage.BossMist) ReadEnemyMessage(id, kind, data);
         else if (kind == RoomMessage.Damage)
         {
             int hp = data.GetShort(), mp = data.GetShort(), style = data.GetInt();
@@ -571,6 +637,18 @@ internal sealed partial class RoomSession : IDisposable
     /// <summary>Host only: whether every player in the room has reported being loaded.</summary>
     internal bool AllLoaded => host != null && Room.Players.All(p => loaded.Contains(p.Id));
 
+    /// <summary>Host only: removes every guest that has not reported being loaded, so the match can go on without them.</summary>
+    internal void DropUnloaded()
+    {
+        if (host == null) return;
+        foreach (var peer in members.Keys.ToArray())
+        {
+            if (!members.TryGetValue(peer, out var player) || loaded.Contains(player.Id)) continue;
+            LogRoom($"Dropped player {player.Id}: not loaded in time.");
+            Remove(peer, RoomEnd.Timeout);
+        }
+    }
+
     /// <summary>Host only: tells every client to start the countdown. The host starts its own at the same moment.</summary>
     internal void SendBegin(int countdownSeconds, int roundSeconds)
     {
@@ -586,7 +664,9 @@ internal sealed partial class RoomSession : IDisposable
     {
         if (host == null) return;
         writer.Reset(); MatchHeader(writer, RoomMessage.Clock); writer.Put(tick);
-        foreach (var peer in members.Keys) peer.Send(writer, DeliveryMethod.Unreliable);
+        // Boss playback and contacts for this frame must arrive before the client is allowed to step it.
+        var delivery = EnemySync.BossRound ? DeliveryMethod.ReliableOrdered : DeliveryMethod.Unreliable;
+        foreach (var peer in members.Keys) peer.Send(writer, delivery);
     }
 
     internal void ReportKnockout()
@@ -640,13 +720,15 @@ internal sealed partial class RoomSession : IDisposable
     {
         if (!members.TryGetValue(peer, out var player)) return;
         members.Remove(peer);
-        if (members.Count == 0 && (Room.Started || History.Count > 0)) End = RoomEnd.Closed;
+        arriving.Remove(peer);
+        if (members.Count == 0 && !Room.Settings.IsSimulation && (Room.Started || History.Count > 0)) End = RoomEnd.Closed;
         pendingResult.Remove(peer);
         introduced.Remove(player.Id);
         PublishChat(ChatKind.Left, player);
         loaded.Remove(player.Id);
         decoders.Remove(player.Id);
         Room.Players.Remove(player);
+        ForgetSim(player.Id);
         RefreshFactions();
         rosterDirty = true;
     }
@@ -672,11 +754,21 @@ internal sealed partial class RoomSession : IDisposable
         profileDirty = false;
     }
 
+    // Takes everyone to the simulation lobby. Guests need not be ready: they get ready there, per map.
+    private void StartSimulation()
+    {
+        if (host == null || Room.Started || !Room.CanStartSimulation) return;
+        var route = Room.Settings.Mode;
+        Room.Settings.Mode = RotationMode.Simulation;
+        StartMatch();
+        if (!Room.Started) Room.Settings.Mode = route;
+    }
+
     private void StartMatch()
     {
-        if (host == null || Room.Started || !Room.AllReady) return;
+        if (host == null || Room.Started || !(Room.Settings.IsSimulation ? Room.CanStartSimulation : Room.AllReady)) return;
         byte[] bytes = MatchConfiguration.Encode(Room.Settings);
-        try { MatchConfiguration.Save(presetPath, bytes); }
+        try { MatchConfiguration.Save(presetPath, MatchConfiguration.Encode(Room.Settings, preset: true)); }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
             Plugin.Logger?.LogWarning("Saving room configuration: " + ex.Message);
@@ -684,7 +776,7 @@ internal sealed partial class RoomSession : IDisposable
             return;
         }
 
-        PublishChat(ChatKind.Started);
+        if (!Room.Settings.IsSimulation) PublishChat(ChatKind.Started);
         // Deliver the final roster first. Only the JSON packet commits the start on clients.
         RoomWire.WriteRoster(writer, Room);
         foreach (var peer in members.Keys) peer.Send(writer, DeliveryMethod.ReliableOrdered);
@@ -697,14 +789,16 @@ internal sealed partial class RoomSession : IDisposable
         StartSeries();
     }
 
-    private void BroadcastRules()
+    // Returns true when the rules changed and were sent.
+    private bool BroadcastRules()
     {
         RoomWire.WriteSettings(writer, Room.Settings);
-        if (lastSettings != null && writer.AsReadOnlySpan().SequenceEqual(lastSettings)) return;
+        if (lastSettings != null && writer.AsReadOnlySpan().SequenceEqual(lastSettings)) return false;
         lastSettings = writer.CopyData();
         // LiteNetLib may already know a peer whose connected callback has not been polled.
         // Only initialized members can receive snapshots after their ordered Welcome packet.
         foreach (var peer in members.Keys) peer.Send(lastSettings, DeliveryMethod.ReliableOrdered);
+        return true;
     }
 
     internal void Poll()
@@ -713,6 +807,7 @@ internal sealed partial class RoomSession : IDisposable
         net.PollEvents();
         if (HostLeftAlone) { Dispose(); return; }
         if (End != RoomEnd.None) return;
+        if (host == null && !InRoom && clock.ElapsedMilliseconds >= JoinTimeoutMs) { End = RoomEnd.Timeout; return; }
         if (Room?.Started == true) PollRound();
         if (host == null)
         {
@@ -721,15 +816,16 @@ internal sealed partial class RoomSession : IDisposable
         }
         if (members.Count == 0) return;
         // Reuse a buffer and compare at 5 Hz so all nested list edits coalesce into one reliable update.
-        if (!Room.Started && clock.ElapsedMilliseconds >= nextSettingsCheck)
+        if ((!Room.Started || SimLobby) && clock.ElapsedMilliseconds >= nextSettingsCheck)
         {
             nextSettingsCheck = clock.ElapsedMilliseconds + 200;
-            BroadcastRules();
+            if (BroadcastRules()) RulesChangedInSimLobby();
         }
         if (rosterDirty)
         {
             RoomWire.WriteRoster(writer, Room);
             foreach (var peer in members.Keys) peer.Send(writer, DeliveryMethod.ReliableOrdered);
+            SimChanged?.Invoke();
             rosterDirty = false;
         }
     }
@@ -746,6 +842,7 @@ internal sealed partial class RoomSession : IDisposable
             Room.Settings.PropertyChanged -= FactionRulesChanged;
             Room.NextFactionRequested -= NextLocalFaction;
             Room.ReadyRequested -= RequestReady;
+            Room.SimulationRequested -= StartSimulation;
             Room.StartRequested -= StartMatch;
         }
         net.Stop();

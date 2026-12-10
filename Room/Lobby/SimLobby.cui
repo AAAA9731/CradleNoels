@@ -1,0 +1,48 @@
+﻿<Window Width="760" Height="568" ViewModel="CradleNoels.Battle.SimLobbyViewModel" Internal="true" AutoRegister="false" OnBuildCompleted="BindLobby">
+  <CanvasBegin Name="Root" Width="700" Height="508" />
+  <Text X="20" Y="8" Width="260" Height="32" Size="18" Text="&amp;&amp;cradlenoels_sim_lobby" Color="554C4AFF" />
+  <Button Name="ExitButton" X="510" Y="8" Width="170" Height="32" Skin="normal" Text="{Binding ExitLabel}" Command="{Binding ExitCommand}" />
+  <Separator X="0" Y="54" MarginBefore="0" MarginAfter="0" DrawWidthRate="0.92" Color="554C4A80" />
+
+  <Text X="20" Y="66" Width="200" Height="26" Size="15" Text="&amp;&amp;cradlenoels_room_players" Color="554C4AFF" />
+  <Text X="220" Y="66" Width="200" Height="26" Size="13" Align="Right" Text="{Binding ReadyText}" Color="554C4ACC" />
+  <PanelBegin Name="PlayerList" X="20" Y="100" Width="400" Height="330" Scroll="true" />
+  <ListBegin Items="{Binding Players}" />
+  <CanvasBegin Name="PlayerRow" Width="372" Height="66" />
+  <Text X="6" Y="4" Width="140" Height="28" Size="15" Text="{Binding Name}" Color="554C4AFF" BackgroundColor="FFFFFF01" Radius="3" />
+  <Text X="156" Y="4" Width="100" Height="28" Size="13" Text="{Binding Faction}" Color="554C4AFF" />
+  <Text X="262" Y="4" Width="104" Height="28" Size="13" Align="Right" Text="{Binding Status}" Color="554C4AFF" />
+  <Text X="6" Y="34" Width="240" Height="26" Size="12" Text="{Binding Spawn}" Visible="{Binding ShowSpawn}" Color="554C4ACC" />
+  <Button X="262" Y="34" Width="104" Height="26" Skin="normal" Text="&amp;&amp;cradlenoels_sim_setspawn" Visible="{Binding ShowSpawn}" Command="{Binding PlaceCommand, Source=ViewModel}" CommandParameter="{Binding .}" />
+  <Separator X="0" Y="64" MarginBefore="0" MarginAfter="0" DrawWidthRate="1" Color="554C4A60" />
+  <CanvasEnd />
+  <LineBreak />
+  <ListEnd />
+  <PanelEnd />
+
+  <Text Name="ColumnRule" X="434" Y="66" Width="1" Height="364" Text="" BackgroundColor="554C4A50" />
+
+  <Text X="450" Y="66" Width="230" Height="26" Size="15" Text="&amp;&amp;cradlenoels_sim_map" Color="554C4AFF" />
+  <Text X="450" Y="94" Width="230" Height="26" Size="13" Text="{Binding MapState}" Color="554C4ACC" />
+  <Button Name="EditMapButton" X="450" Y="124" Width="230" Height="30" Skin="normal" Text="&amp;&amp;cradlenoels_sim_editmap" Visible="{Binding IsHost}" Command="{Binding EditMapCommand}" />
+  <Button Name="SyncButton" X="450" Y="124" Width="230" Height="30" Skin="normal" Text="&amp;&amp;cradlenoels_sim_syncmap" Visible="{Binding IsGuest}" Command="{Binding SyncCommand}" />
+  <Text X="450" Y="168" Width="230" Height="26" Size="15" Text="&amp;&amp;cradlenoels_sim_defaultspawn" Visible="{Binding ShowDefaultSpawn}" Color="554C4AFF" />
+  <Text X="450" Y="196" Width="130" Height="28" Size="13" Text="{Binding DefaultPoint}" Visible="{Binding ShowDefaultSpawn}" Color="554C4AFF" />
+  <Button X="590" Y="196" Width="90" Height="28" Skin="normal" Text="&amp;&amp;cradlenoels_sim_set" Visible="{Binding ShowDefaultSpawn}" Command="{Binding PlaceDefaultCommand}" />
+  <Text X="450" Y="232" Width="230" Height="26" Size="15" Text="&amp;&amp;cradlenoels_sim_factionspawn" Visible="{Binding ShowFactionSpawns}" Color="554C4AFF" />
+  <PanelBegin Name="FactionList" X="450" Y="260" Width="230" Height="136" Scroll="true" />
+  <ListBegin Items="{Binding Factions}" />
+  <CanvasBegin Name="FactionRow" Width="204" Height="34" />
+  <Text X="0" Y="2" Width="108" Height="28" Size="13" Text="{Binding Label}" Color="554C4AFF" />
+  <Button X="112" Y="2" Width="90" Height="28" Skin="normal" Text="&amp;&amp;cradlenoels_sim_set" Command="{Binding PlaceFactionCommand, Source=ViewModel}" CommandParameter="{Binding .}" />
+  <CanvasEnd />
+  <LineBreak />
+  <ListEnd />
+  <PanelEnd />
+
+  <Button Name="RulesButton" X="450" Y="400" Width="230" Height="30" Skin="normal" Text="&amp;&amp;cradlenoels_sim_rules" Command="{Binding RulesCommand}" />
+  <Separator X="0" Y="444" MarginBefore="0" MarginAfter="0" DrawWidthRate="0.92" Color="554C4A80" />
+  <Text X="20" Y="460" Width="410" Height="36" Size="13" Text="{Binding Hint}" Color="554C4ACC" />
+  <Button Name="ActionButton" X="450" Y="462" Width="230" Height="32" Skin="normal" Text="{Binding ActionLabel}" Command="{Binding ActionCommand}" />
+  <CanvasEnd />
+</Window>

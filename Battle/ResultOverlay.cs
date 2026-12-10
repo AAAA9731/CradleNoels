@@ -47,9 +47,10 @@ internal sealed class ResultOverlay : IDisposable
     {
         this.room = room;
         index = room.RoundIndex;
-        rounds = (room.LastRound ? room.History : room.History.Where(r => r.Index == room.RoundIndex)).ToArray();
-        if (room.LastRound) totals = RoundScore.Totals(rounds).ToArray();
-        if (MatchFlow.Field != null)
+        rounds = (room.SeriesEnds ? room.History : room.History.Where(r => r.Index == room.RoundIndex)).ToArray();
+        if (room.SeriesEnds) totals = RoundScore.Totals(rounds).ToArray();
+        // The simulator's garage has no settlement panorama.
+        if (!string.IsNullOrEmpty(MatchFlow.Field?.ImagePath))
         {
             try { panorama = CLAPI.Res.For(Plugin.PluginInstance.Info.Metadata.GUID).MountDefault().Image(MatchFlow.Field.ImagePath); }
             catch (Exception e) { Plugin.Logger.LogDebug("Settlement panorama: " + e.Message); }

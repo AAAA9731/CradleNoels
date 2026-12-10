@@ -66,6 +66,8 @@ internal static class MatchClock
             {
                 if (i > 0) IN.clearPushDown();
                 Frame++;
+                if (!host && MatchFlow.Fighting && ShadowNoels.LocalPlayer is PRNoel player)
+                    EnemySync.PlayBossFrame(player);
                 scene.runIRD(1f);
                 scene.FixedUpdate();
                 MatchFlow.AfterWorldFrame();

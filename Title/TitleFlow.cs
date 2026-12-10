@@ -1,5 +1,6 @@
 ﻿using CradleLoader;
 using CradleLoader.Res;
+using System.Linq;
 using CradleLoader.UI;
 using CradleNoels.Host;
 using CradleNoels.Client;
@@ -25,7 +26,8 @@ namespace CradleNoels.Title
             Enemies,
             Plugins,
             Skills,
-            Magic
+            Magic,
+            PlayerState
         }
 
         internal const string ButtonName = "&&cradlenoels_btn_multiplayer";
@@ -50,6 +52,8 @@ namespace CradleNoels.Title
         private static CUIRuntime pageRuntime;
         private static CUIRuntime editorRuntime;
         internal static nel.UiBox EditorBox { get; private set; }
+        // The page that hosts the editors when it is not the title's lobby (the simulation lobby's settings page).
+        internal static nel.UiBoxDesigner EditorHost { get; set; }
         private static float roomAlpha;
         private static bool roomDimmed;
         private static RoomRouteViewModel route;
@@ -114,9 +118,12 @@ namespace CradleNoels.Title
 
         internal static void RequestRoute() => roomEditorRequested = RoomEditor.Route;
 
-        internal static void RequestRoundMap(bool append)
+        private static bool pickBossRound;
+
+        internal static void RequestRoundMap(bool append, bool boss = false)
         {
             appendRound = append;
+            pickBossRound = boss;
             roomEditorRequested = RoomEditor.Map;
         }
 
@@ -124,6 +131,7 @@ namespace CradleNoels.Title
         internal static void RequestPlugins() => roomEditorRequested = RoomEditor.Plugins;
         internal static void RequestSkills() => roomEditorRequested = RoomEditor.Skills;
         internal static void RequestMagic() => roomEditorRequested = RoomEditor.Magic;
+        internal static void RequestPlayerState() => roomEditorRequested = RoomEditor.PlayerState;
 
         internal static void RequestEnemies() => roomEditorRequested = RoomEditor.Enemies;
         internal static void RequestWeather() => roomEditorRequested = RoomEditor.Weather;
@@ -209,7 +217,9 @@ namespace CradleNoels.Title
         {
             // The lobby uses 70, its player scroll uses 71. Native icon materials also use
             // LessEqual, so both editor refs (68 and 69) must be below both lobby refs.
-            editor.box_stencil_ref_mask = RoomPanel.Root.GetComponentInParent<nel.UiBoxDesigner>().box_stencil_ref_mask - 2;
+            var host = EditorHost;
+            if (host == null && RoomPanel.Root != null) host = RoomPanel.Root.GetComponentInParent<nel.UiBoxDesigner>();
+            if (host != null) editor.box_stencil_ref_mask = host.box_stencil_ref_mask - 2;
             // Canvas rows, scrollbar meshes and text extend forward from their window.
             // Move the designer itself: CUIRuntime repositions its parent whenever focus changes.
             IN.setZ(editor.transform, -0.12f);
@@ -242,11 +252,25 @@ namespace CradleNoels.Title
         private static void CloseEditor()
         {
             if (editorRuntime == null) return;
-            LabeledInputField.CurFocused?.Blur();
-            editorRuntime.Destroy();
+            DestroyEditor(editorRuntime);
             editorRuntime = null;
             roomEditor = null;
+        }
+
+        /// <summary>Destroys an editor opened from a room page (the title's lobby or the simulation lobby's settings page).</summary>
+        internal static void DestroyEditor(CUIRuntime runtime)
+        {
+            LabeledInputField.CurFocused?.Blur();
+            Discard(runtime);
             EditorBox = null;
+        }
+
+        /// <summary>Destroys a window that may live in a world that is going away.</summary>
+        internal static void Discard(CUIRuntime window)
+        {
+            // When the world ends or the game quits, Unity may have destroyed parts of the window already.
+            try { window?.Destroy(); }
+            catch (System.NullReferenceException) { Plugin.Logger.LogDebug("A window was already gone when it was closed."); }
         }
 
         private static void ClosePage()
@@ -336,6 +360,8 @@ namespace CradleNoels.Title
             RoomEnd.Version => CradleNoelsText.cradlenoels_client_version,
             RoomEnd.Closed => CradleNoelsText.cradlenoels_client_closed,
             RoomEnd.Started => CradleNoelsText.cradlenoels_room_started,
+            RoomEnd.Timeout => CradleNoelsText.cradlenoels_client_timeout,
+            RoomEnd.ModMismatch => CradleNoelsText.cradlenoels_client_mods,
             _ => CradleNoelsText.cradlenoels_client_lost
         };
 
@@ -513,7 +539,7 @@ namespace CradleNoels.Title
                     case RoomEditor.Map:
                         bool append = appendRound;
                         roomEditor = new ROOMMAP { ViewModel = new RoomMapViewModel(append ? null : route.Slot.Battlefield,
-                            route.Areas, map => route.ApplyMap(map, append)) };
+                            route.Areas.Where(map => map.IsBoss == pickBossRound).ToArray(), map => route.ApplyMap(map, append)) };
                         break;
                     case RoomEditor.Weather:
                         if (route?.Slot == null) return;
@@ -530,17 +556,10 @@ namespace CradleNoels.Title
                     case RoomEditor.Plugins:
                     case RoomEditor.Skills:
                     case RoomEditor.Magic:
-                        var category = requested switch
-                        {
-                            RoomEditor.Plugins => RoomCategory.Plugins,
-                            RoomEditor.Skills => RoomCategory.Skills,
-                            RoomEditor.Magic => RoomCategory.Magic,
-                            _ => RoomCategory.Items
-                        };
-                        var list = roomViewModel.Settings.ListFor(category);
-                        roomEditor = roomViewModel.CanManage
-                            ? new ROOMENTRIES { ViewModel = new RoomEntriesViewModel(list, category) }
-                            : new ROOMCONTENTS { ViewModel = RoomContentsViewModel.For(category, list) };
+                        roomEditor = CreateListEditor(roomViewModel, ListCategory(requested));
+                        break;
+                    case RoomEditor.PlayerState:
+                        roomEditor = new PLAYERSTATE { ViewModel = roomViewModel };
                         break;
                 }
                 if (replace) ShowEditor(title);
@@ -554,7 +573,55 @@ namespace CradleNoels.Title
             }
         }
 
-        private static bool CancelPressed() => IN.isCancelPD() && !LabeledInputField.focus_exist;
+        internal static bool CancelPressed() => IN.isCancelPD() && !LabeledInputField.focus_exist;
+
+        /// <summary>The item, plugin, skill or magic list of a room: editable for the host, read-only for guests.</summary>
+        internal static ICUI CreateListEditor(RoomViewModel room, RoomCategory category)
+        {
+            var list = room.Settings.ListFor(category);
+            return room.CanManage
+                ? new ROOMENTRIES { ViewModel = new RoomEntriesViewModel(list, category) }
+                : new ROOMCONTENTS { ViewModel = RoomContentsViewModel.For(category, list) };
+        }
+
+        /// <summary>Takes a pending request to open an editor of a room page: an item, plugin, skill or magic list, or the player state.</summary>
+        internal static bool TryTakeEditorRequest(RoomViewModel room, out ICUI editor)
+        {
+            editor = null;
+            if (roomEditorRequested == RoomEditor.PlayerState)
+            {
+                roomEditorRequested = RoomEditor.None;
+                editor = new PLAYERSTATE { ViewModel = room };
+                return true;
+            }
+            if (roomEditorRequested is not (RoomEditor.Loadout or RoomEditor.Plugins or RoomEditor.Skills or RoomEditor.Magic)) return false;
+            editor = CreateListEditor(room, ListCategory(roomEditorRequested));
+            roomEditorRequested = RoomEditor.None;
+            return true;
+        }
+
+        /// <summary>Takes a pending back request (a page's back button or an editor's).</summary>
+        internal static bool TryTakeReturnRequest()
+        {
+            bool requested = roomReturnRequested;
+            roomReturnRequested = false;
+            return requested;
+        }
+
+        /// <summary>Drops pending page requests; the simulation lobby's page calls this when it closes.</summary>
+        internal static void ClearRoomRequests()
+        {
+            roomEditorRequested = RoomEditor.None;
+            roomReturnRequested = false;
+        }
+
+        private static RoomCategory ListCategory(RoomEditor editor) => editor switch
+        {
+            RoomEditor.Plugins => RoomCategory.Plugins,
+            RoomEditor.Skills => RoomCategory.Skills,
+            RoomEditor.Magic => RoomCategory.Magic,
+            _ => RoomCategory.Items
+        };
 
         internal static void ReleaseTitle(SceneTitleTemp title)
         {

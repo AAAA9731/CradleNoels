@@ -37,6 +37,7 @@ namespace CradleNoels.Room
                 OnPropertyChanged(nameof(HasPlayerCombat));
                 OnPropertyChanged(nameof(UsesFactions));
                 OnPropertyChanged(nameof(UsesEnemies));
+                OnPropertyChanged(nameof(RoundCount));
             }
         }
 
@@ -73,6 +74,7 @@ namespace CradleNoels.Room
         }
 
         private int rounds = 8;
+        private bool bossRounds = true;
         private RotationMode mode;
         private bool onlyLocalEnemyTargets = true;
         public bool OnlyLocalEnemyTargets
@@ -98,6 +100,11 @@ namespace CradleNoels.Room
         }
         private int initialDanger;
         private bool unlockDangerCap;
+        private int dangerPerRound;
+        private bool simUnlimitedTime;
+        private int startHp = 100;
+        private int startMp = 100;
+        private int startCrack;
 
         // The vanilla meter uses 16 points per day and caps at 10 days.
         private const int VanillaDangerCap = (int)nel.NightController.DANGER_MAX * nel.NightController.LEVEL_ONE_DAY;
@@ -105,6 +112,9 @@ namespace CradleNoels.Room
 
         internal int DangerAfterBattle(int currentDanger, int gainedDanger) =>
             LimitDanger((long)currentDanger + gainedDanger);
+
+        /// <summary>Danger at the start of a round; round is the 0-based round index.</summary>
+        internal int DangerAt(int round) => LimitDanger((long)InitialDanger + (long)round * DangerPerRound);
 
         private int LimitDanger(long value) => (int)Math.Clamp(value, 0L, DangerCap);
 
@@ -121,11 +131,49 @@ namespace CradleNoels.Room
             {
                 if (!Set(ref unlockDangerCap, value)) return;
                 if (initialDanger > DangerCap) InitialDanger = DangerCap;
+                if (dangerPerRound > DangerCap) DangerPerRound = DangerCap;
                 OnPropertyChanged(nameof(CapDisplay));
             }
         }
 
         public string CapDisplay => (UnlockDangerCap ? "√  " : "–  ") + CradleNoelsText.cradlenoels_room_unlock_danger_cap;
+
+        public int DangerPerRound
+        {
+            get => dangerPerRound;
+            set => Set(ref dangerPerRound, LimitDanger(value));
+        }
+
+        // Initial state every player starts a round with. One set of values for everyone.
+        /// <summary>Starting HP, percent of max HP.</summary>
+        public int StartHp
+        {
+            get => startHp;
+            set => Set(ref startHp, Math.Clamp(value, 1, 100));
+        }
+
+        /// <summary>Starting MP, percent of max MP.</summary>
+        public int StartMp
+        {
+            get => startMp;
+            set => Set(ref startMp, Math.Clamp(value, 0, 100));
+        }
+
+        /// <summary>Number of cracks in the mana gauge at the start of a round.</summary>
+        public int StartCrack
+        {
+            get => startCrack;
+            set => Set(ref startCrack, Math.Clamp(value, 0, 21));
+        }
+
+        // Simulation only: the battle has no time limit.
+        public bool SimUnlimitedTime
+        {
+            get => simUnlimitedTime;
+            set { if (Set(ref simUnlimitedTime, value)) OnPropertyChanged(nameof(SimUnlimitedDisplay)); }
+        }
+
+        public string SimUnlimitedDisplay => (SimUnlimitedTime ? "√  " : "–  ") + CradleNoelsText.cradlenoels_sim_unlimited;
 
         public int Rounds
         {
@@ -136,28 +184,48 @@ namespace CradleNoels.Room
             }
         }
 
+        public bool BossRounds
+        {
+            get => bossRounds;
+            set { if (Set(ref bossRounds, value)) OnPropertyChanged(nameof(RoundCount)); }
+        }
+
         internal ObservableCollection<RoomRoundSlot> Sequence { get; } = [];
-        public int RoundCount => Mode == RotationMode.Custom ? Sequence.Count : Rounds;
+        public int RoundCount => Mode switch
+        {
+            RotationMode.Custom => Sequence.Count,
+            RotationMode.Simulation => 1,
+            RotationMode.Default when UsesEnemies && BossRounds => Rounds + (Rounds >= 4 ? 1 : 0) + (Rounds >= 8 ? 1 : 0),
+            _ => Rounds
+        };
+
+        // The route order the room had before a simulation match, which is a mode only while it runs.
+        private RotationMode routeMode;
+        internal RotationMode RouteMode => IsSimulation ? routeMode : Mode;
 
         internal RotationMode Mode
         {
             get => mode;
             set
             {
+                if (value == RotationMode.Simulation && mode != value) routeMode = mode;
                 if (!Set(ref mode, value)) return;
                 OnPropertyChanged(nameof(ModeLabel));
                 OnPropertyChanged(nameof(RoundCount));
                 OnPropertyChanged(nameof(UsesRoundInput));
                 OnPropertyChanged(nameof(IsCustom));
+                OnPropertyChanged(nameof(IsSimulation));
             }
         }
 
         public bool IsCustom => Mode == RotationMode.Custom;
-        public bool UsesRoundInput => !IsCustom;
+        public bool IsSimulation => Mode == RotationMode.Simulation;
+        public bool UsesRoundInput => !IsCustom && !IsSimulation;
         public string ModeLabel => Mode switch
         {
             RotationMode.Custom => CradleNoelsText.cradlenoels_route_custom,
             RotationMode.Random => CradleNoelsText.cradlenoels_route_random,
+            RotationMode.Simulation => CradleNoelsText.cradlenoels_sim_name,
             _ => CradleNoelsText.cradlenoels_route_default
         };
 

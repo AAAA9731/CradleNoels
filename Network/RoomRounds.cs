@@ -11,6 +11,8 @@ internal sealed partial class RoomSession
 {
     internal int RoundIndex { get; private set; }
     internal bool LastRound => RoundIndex + 1 >= Room.Settings.RoundCount;
+    // A simulation has no series: after each battle everyone returns to the simulation lobby.
+    internal bool SeriesEnds => LastRound && !Room.Settings.IsSimulation;
     internal readonly List<RoundScore> History = new();
     internal RoundScore CurrentScore { get; private set; }
     internal bool Sealed { get; private set; }
@@ -51,6 +53,7 @@ internal sealed partial class RoomSession
         CurrentScore = new RoundScore { Index = RoundIndex };
         foreach (var p in Room.Players)
             CurrentScore.Players[p.Id] = new PlayerScore { Id = p.Id, Side = p.Faction, Name = p.Nickname };
+        Room.SimLobby = SimLobby;
     }
 
     private void MatchHeader(NetDataWriter w, RoomMessage kind) { w.Put((byte)kind); w.Put(epoch); }
@@ -135,9 +138,43 @@ internal sealed partial class RoomSession
         ResultReceived?.Invoke(score.Winner);
     }
 
+    /// <summary>Host only, simulation mode: ends the simulation and brings every player back to the room.</summary>
+    internal void EndSimulation()
+    {
+        if (host == null || End != RoomEnd.None || !Room.Started || Sealed || !Room.Settings.IsSimulation) return;
+        writer.Reset(); MatchHeader(writer, RoomMessage.SimEnd);
+        foreach (var peer in members.Keys) peer.Send(writer, DeliveryMethod.ReliableOrdered);
+        LeaveSimulation();
+    }
+
+    // Both sides: the match is over and the room is back in its lobby.
+    private void LeaveSimulation()
+    {
+        LogRoom("Simulation ended. Returning to the room.");
+        arriving.Clear();
+        History.Clear();
+        RoundIndex = 0;
+        ResetRound();
+        Room.MarkStarted(false);
+        Room.Settings.Mode = Room.Settings.RouteMode;
+        foreach (var p in Room.Players) Room.SetReady(p, p.IsHost);
+        rosterDirty = true;
+        RoundTransition?.Invoke();
+    }
+
     private void AdvanceRound()
     {
         if (History.Count != RoundIndex + 1 || !Sealed) return;
+        if (Room.Settings.IsSimulation)
+        {
+            // No series: the simulation lobby stays open and the next battle starts from a clean round.
+            LogRoom("Returning to the simulation lobby.");
+            History.Clear();
+            RoundIndex = 0;
+            ResetRound();
+            RoundTransition?.Invoke();
+            return;
+        }
         bool last = LastRound;
         LogRoom(last ? "All players confirmed. Returning to the lobby." : "All players are ready. Starting the next round.");
         if (!last) RoundIndex++;
