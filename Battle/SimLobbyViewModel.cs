@@ -2,7 +2,6 @@
 using System.Linq;
 using CradleLoader.UI;
 using CradleNoels.Localization;
-using CradleNoels.Network;
 using CradleNoels.Room.Lobby;
 
 namespace CradleNoels.Battle;

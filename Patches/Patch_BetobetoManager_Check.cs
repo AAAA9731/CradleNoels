@@ -1,7 +1,5 @@
 ﻿using HarmonyLib;
-using m2d;
 using nel;
-using CradleNoels.Shadow;
 
 namespace CradleNoels.Patches;
 

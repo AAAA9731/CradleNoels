@@ -1,6 +1,4 @@
-﻿using CradleNoels.Battle;
-using HarmonyLib;
-using nel;
+﻿using HarmonyLib;
 using nel.mgm.smncr;
 using XX;
 

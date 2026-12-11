@@ -1,6 +1,5 @@
 ﻿using CradleLoader;
 using CradleLoader.DevConsole;
-using CradleNoels.Host;
 using CradleNoels.Localization;
 using CradleNoels.Network;
 using CradleNoels.Room;
@@ -82,13 +81,15 @@ namespace CradleNoels
         {
             int expected = AccessTools.GetTypesFromAssembly(typeof(Plugin).Assembly)
                 .Count(t => t.GetCustomAttributes(typeof(HarmonyPatch), false).Length > 0);
-            if (Plugin.PatchFailures.Count > 0)
+            var result = Plugin.PatchResult;
+            if (result.Failures.Count > 0)
             {
-                throw new Exception($"{Plugin.PatchFailures.Count} failed: {string.Join(" | ", Plugin.PatchFailures)}");
+                var details = result.Failures.Select(f => $"{f.PatchClass.Name}: {(f.Exception.InnerException ?? f.Exception).Message}");
+                throw new Exception($"{result.Failures.Count} failed: {string.Join(" | ", details)}");
             }
-            if (Plugin.PatchedClassCount != expected)
+            if (result.AppliedClassCount != expected)
             {
-                throw new Exception($"{Plugin.PatchedClassCount} of {expected} patch classes applied");
+                throw new Exception($"{result.AppliedClassCount} of {expected} patch classes applied");
             }
             return $"{expected}/{expected} classes";
         }

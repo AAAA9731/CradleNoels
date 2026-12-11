@@ -1,13 +1,12 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using CradleLoader;
 using CradleLoader.Addons;
 using CradleLoader.Addons.Authoring;
 using CradleLoader.Addons.Definitions;
 using CradleLoader.Addons.Runtime;
+using CradleLoader.AI;
 using CradleLoader.AI.Registration;
 using CradleLoader.Localization;
 using CradleLoader.Res.Pxls;
@@ -101,11 +100,9 @@ internal static class RoomCatalog
         if (!CLAddonsAPI.IsReady) return;
         var catalog = CLAddonsAPI.Catalog;
         // The adapter's native keys differ from authoring IDs, in particular for chests and plugins.
-        var adapter = typeof(CLAddonsAPI).Assembly.GetType("CradleLoader.Addons.Adapters.AliceItemCatalogAdapter");
-        var nativeKey = adapter?.GetMethod("NativeKeyOfAddonId", BindingFlags.Static | BindingFlags.NonPublic);
         void Merge(string id, string title, RoomEntryKind? kind, Func<MImage> icon)
         {
-            string key = nativeKey?.Invoke(null, new object[] { catalog, id }) as string ?? id;
+            string key = CLAddonsAPI.GetNativeItemKey(id) ?? id;
             rows.TryGetValue(key, out var installed);
             var actualKind = installed?.Kind ?? kind;
             if (!actualKind.HasValue || (actualKind.Value == RoomEntryKind.Plugin) != plugins) return;
@@ -172,12 +169,10 @@ internal static class RoomCatalog
 
         if (!CLAddonsAPI.IsReady) return;
         var catalog = CLAddonsAPI.Catalog;
-        var adapter = typeof(CLAddonsAPI).Assembly.GetType("CradleLoader.Addons.Adapters.AliceItemCatalogAdapter");
-        var nativeKey = adapter?.GetMethod("NativeKeyOfAddonId", BindingFlags.Static | BindingFlags.NonPublic);
         foreach (var skill in catalog.Skills)
         {
             // Native skill keys carry the book header in front of the adapter key.
-            string book = nativeKey?.Invoke(null, new object[] { catalog, skill.Id }) as string;
+            string book = CLAddonsAPI.GetNativeItemKey(skill.Id);
             if (book == null || !book.StartsWith(SkillManager.skillbook_item_header, StringComparison.Ordinal)) continue;
             string key = book.Substring(SkillManager.skillbook_item_header.Length);
             if (!rows.TryGetValue(key, out var native)) continue;
@@ -327,20 +322,13 @@ internal static class RoomCatalog
             rows[ext.Name] = new RoomCatalogEntry(ext.Name, name, RoomEntryKind.Enemy) { Enemy = data, AddonId = ext.Key };
         }
 
-        // CradleLoader 1.0.1 exposes CNPC authoring publicly but keeps its live registry internal.
-        var registry = typeof(CnpcDefinition).Assembly.GetType("CradleLoader.AI.CnpcRegistry");
-        var table = registry?.GetField("Definitions", BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null);
-        if (!(table?.GetType().GetProperty("Snapshot")?.GetValue(table) is IDictionary snapshot)) return;
-        const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
-        foreach (var submission in snapshot.Values)
+        foreach (var npc in AIAPI.Npcs.GetDefinitions())
         {
-            var type = submission.GetType();
-            if (!(type.GetProperty("Definition", fields)?.GetValue(submission) is CnpcDefinition npc)) continue;
             if (npc.HitType != CnpcHitType.Enemy && !string.Equals(npc.Faction, "enemy", StringComparison.OrdinalIgnoreCase)) continue;
             if (HasBossKey(npc.Id)) continue;
-            var resource = type.GetProperty("Resource", fields)?.GetValue(submission) as Func<PxlsCharacterHandle>;
             var name = CLAPI.Localization.Get("Enemy_" + npc.Id) ?? npc.Id;
-            rows["cnpc:" + npc.Id] = new RoomCatalogEntry("cnpc:" + npc.Id, name, RoomEntryKind.Enemy) { Npc = npc, Character = resource };
+            rows["cnpc:" + npc.Id] = new RoomCatalogEntry("cnpc:" + npc.Id, name, RoomEntryKind.Enemy)
+                { Npc = npc, Character = () => AIAPI.Npcs.GetCharacterResource(npc.Id) };
         }
     }
 }

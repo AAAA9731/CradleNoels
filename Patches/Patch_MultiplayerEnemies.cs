@@ -116,12 +116,6 @@ internal static class Patch_SpiderHealthThresholds
     }
 }
 
-[HarmonyPatch(typeof(EnemySummoner), nameof(EnemySummoner.close))]
-internal static class Patch_EncounterClosed
-{
-    private static void Postfix(EnemySummoner __instance, bool defeated) => EnemySync.Cleared(__instance, defeated);
-}
-
 [HarmonyPatch(typeof(NAI), nameof(NAI.consider))]
 internal static class Patch_EnemyTarget
 {
@@ -181,18 +175,6 @@ internal static class Patch_ReplicaSimulation
         if (__originalMethod.Name == nameof(NelEnemy.runPre) && !BossSync.IsGuestPart(__instance))
             __instance.Anm?.runPre(0f);
         if (__originalMethod.Name == nameof(NelEnemy.runPost)) __instance.Anm?.runPost(0f);
-        return false;
-    }
-}
-
-[HarmonyPatch]
-internal static class Patch_LocalEncounterHit
-{
-    private static IEnumerable<MethodBase> TargetMethods() => EnemyMethods.Overrides(nameof(NelEnemy.getHitType));
-    private static bool Prefix(NelEnemy __instance, ref HITTYPE __result)
-    {
-        if (!EnemySync.Isolated || !EnemySync.IsReplica(__instance)) return true;
-        __result = HITTYPE.NONE;
         return false;
     }
 }

@@ -2,11 +2,8 @@
 using CradleLoader.Res;
 using System.Linq;
 using CradleLoader.UI;
-using CradleNoels.Host;
 using CradleNoels.Client;
-using CradleNoels.Network;
 using CradleNoels.Localization;
-using CradleNoels.Room;
 using nel.title;
 using XX;
 
@@ -132,7 +129,9 @@ namespace CradleNoels.Title
 
         internal static void RequestEnemies() => roomEditorRequested = RoomEditor.Enemies;
         internal static void RequestWeather() => roomEditorRequested = RoomEditor.Weather;
-        internal static RoomSession LobbyChat => pageTitle != null && pageTitle.state == roomState ? session : null;
+        /// <summary>The chat of the room page; Enter stays the confirm key there.</summary>
+        internal static readonly ChatColumn RoomChat = new(() => pageTitle != null && pageTitle.state == roomState, enterOpens: false);
+        internal static RoomSession CurrentRoom => session;
 
         internal static void AfterStateChanged(SceneTitleTemp title)
         {
@@ -195,8 +194,28 @@ namespace CradleNoels.Title
             }
         }
 
+        // The room window outlives its page for the time of its closing animation.
+        private const float ClosingSeconds = 0.5f;
+        private static CUIRuntime closingPage;
+        private static float closingUntil;
+
+        /// <summary>Every frame, in the title and in the game a started room leads to.</summary>
+        internal static void TickClosingPage()
+        {
+            if (closingPage != null && UnityEngine.Time.unscaledTime >= closingUntil) FinishClosing();
+        }
+
+        private static void FinishClosing()
+        {
+            if (closingPage == null) return;
+            Discard(closingPage);
+            closingPage = null;
+        }
+
         private static void OpenPage(SceneTitleTemp title, ICUI page)
         {
+            // A window has one runtime at a time, so one still closing has to go before it is opened again.
+            FinishClosing();
             pageTitle = title;
             pageRuntime = new CUIRuntime(page);
             pageRuntime.Show();
@@ -282,7 +301,13 @@ namespace CradleNoels.Title
             LabeledInputField.CurFocused?.Blur();
             CURS.Rem(RoomCursor);
             pageRuntime.Hide();
-            pageRuntime.Destroy();
+            if (pageRuntime.Handler == RoomPanel)
+            {
+                FinishClosing();
+                closingPage = pageRuntime;
+                closingUntil = UnityEngine.Time.unscaledTime + ClosingSeconds;
+            }
+            else pageRuntime.Destroy();
             pageRuntime = null;
             pageTitle = null;
         }
@@ -299,17 +324,16 @@ namespace CradleNoels.Title
         // in the battle map, skipping the opening.
         private static void LaunchMatch(SceneTitleTemp title)
         {
-            if (title.MdLogo == null) title.initTitleLogo();
             var started = session;
             session = null;
             started.RulesUpdated -= RefreshGuestViews;
             MatchFlow.Begin(started, previousRunInBackground);
-            if (MatchFlow.Active)
+            if (MatchFlow.Active && !CLAPI.Errors.Guard(
+                () => CLAPI.Game.World.TryStartTemporary(MatchFlow.Field?.MapKey), false, "starting a multiplayer world"))
             {
-                MatchFlow.PrepareNewGame();
-                title.changeState(SceneTitleTemp.STATE.START_GAME);
+                MatchFlow.LaunchFailed();
             }
-            else if (title.state != SceneTitleTemp.STATE.TOP) title.changeState(SceneTitleTemp.STATE.TOP);
+            if (!MatchFlow.Active && title.state != SceneTitleTemp.STATE.TOP) title.changeState(SceneTitleTemp.STATE.TOP);
             if (pageRuntime != null) ClosePage();
         }
 

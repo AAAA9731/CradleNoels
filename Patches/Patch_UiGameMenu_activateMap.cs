@@ -1,5 +1,4 @@
 ﻿using System;
-using CradleNoels.Battle;
 using HarmonyLib;
 using nel.gm;
 

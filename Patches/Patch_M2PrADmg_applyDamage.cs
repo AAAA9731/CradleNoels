@@ -1,5 +1,4 @@
-﻿using CradleNoels.Battle;
-using CradleNoels.Shadow;
+﻿using CradleNoels.Shadow;
 using HarmonyLib;
 using m2d;
 using nel;

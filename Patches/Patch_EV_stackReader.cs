@@ -1,5 +1,4 @@
-﻿using CradleNoels.Battle;
-using evt;
+﻿using evt;
 using HarmonyLib;
 
 namespace CradleNoels.Patches;

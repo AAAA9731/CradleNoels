@@ -1,7 +1,6 @@
 ﻿using HarmonyLib;
 using m2d;
 using System.Collections.Generic;
-using CradleNoels.Shadow;
 
 namespace CradleNoels.Patches;
 

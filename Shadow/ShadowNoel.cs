@@ -1,28 +1,24 @@
 ﻿using System;
+using CradleLoader.AI;
 using m2d;
 using nel;
-using UnityEngine;
 using XX;
 
 namespace CradleNoels.Shadow
 {
     /// <summary>
-    /// A remote player's Noel in the local map. It never reads input: a patch set (ShadowNoelPatches) makes the game ask
-    /// this object instead of the keyboard, and ShadowNoels copies each received snapshot into the fields below.
+    /// A remote player's scripted Noel in the local map. ShadowNoels drives it from received snapshots.
     /// </summary>
-    public class ShadowNoel : PRMain
+    public class ShadowNoel : ScriptedNoel
     {
         public int ID;
         public ShadowNoelProfile Profile;
 
-        public bool ChantMagic, ChantCompleted;
+        public bool ChantCompleted;
         public float MagicAgR;
         public float MagicT;
         public STATE CurState;
         public int MagicHoldAim;
-
-        public bool IsEvadeO;
-        public bool IsAtkO;
 
         public M2Shield.STATE CurShieldState;
         internal NoelSnapshot RemoteState;
@@ -55,25 +51,6 @@ namespace CradleNoels.Shadow
 
         private PrAnimator AnmN;
         private string lastError;
-
-        public override void newGame()
-        {
-            this.hp = (this.maxhp = 150);
-            this.mp = (this.maxmp = 200);
-            this.EpCon ??= new EpManager(this);
-            if (base.VO == null)
-            {
-                base.VO = new PrVoiceController(this, MTR.VcNoelSource, this.snd_key + ".voice");
-                this.BetoMng = BetobetoManager.GetManager("noel");
-            }
-            base.newGame();
-            this.Ser.clear();
-            this.EpCon.newGame();
-            this.EggCon.newGame(false);
-            this.GaugeBrk.reset();
-            base.key = "shadow_noel";
-            this.AbsorbCon = new AbsorbManagerContainer(5, this);
-        }
 
         // Local state changes are ignored; the state comes from the remote player (see runPre).
         public override void changeState(STATE state, STATE prestate) { }
@@ -112,68 +89,18 @@ namespace CradleNoels.Shadow
                     container.iniPxlResourcesASync<PRNoel.OUTFIT>(MTR.Anoel_pxls, 56f, CaneManager.DefaultCane);
                     break;
             }
-            AnmN = new ShadowNoelAnimator(this, animator, container, false);
+            AnmN = CreateNoelAnimator(animator, container);
             Anm = AnmN;
             AnmN.initS(animator);
         }
 
-        public override void appear(Map2d Mp)
-        {
-            // The camera and the "rebagacha" announcement must only follow the local player. If appear throws, the
-            // flag still has to come back down, or the real player would never be assigned as the map's center.
-            ShadowNoels.Spawning = true;
-            try
-            {
-                base.appear(Mp);
-            }
-            finally
-            {
-                ShadowNoels.Spawning = false;
-            }
-
-            this.UP?.destruct();
-            this.UP = null;
-        }
-
         public override void refineMoveKey(bool ignore_keypushdown = false) { }
-
-        // The keyboard is the local player's. Without these a puppet would aim, crouch and steer along with it.
-        public override bool isRO(int press = 0, bool ignore_lockmove = false) => false;
-        public override bool isLO(int press = 0, bool ignore_lockmove = false) => false;
-        public override bool isTO(int press = 0) => false;
-        public override bool isBO(int press = 0) => false;
-        public override bool isJumpO(int press = 0) => false;
-        public override bool isRunO() => false;
-        public override bool isRU() => false;
-        public override bool isLU() => false;
-        public override bool isTU() => false;
-        public override bool isBU() => false;
-        public override bool isJumpU() => false;
-        public override bool isRP(int press_max = 1, bool ignore_lockmove = false) => false;
-        public override bool isLP(int press_max = 1, bool ignore_lockmove = false) => false;
-        public override bool isTP(int press_max = 1) => false;
-        public override bool isBP(int press_max = 1) => false;
-        public override bool isJumpPD(int alloc_frame = 1) => false;
-
-        // The gamepad is the local player's too (and the game's own check here needs the portrait a puppet does not have).
-        public override void PadVib(string vib_key, float level = 1f) { }
 
         /// <summary>Whose attack it is: a thrown shield casts in its own name, and the attack is its owner's.</summary>
         internal static object OwnerOf(NelAttackInfo attack) =>
             attack.Caster is M2ShieldHitable shield ? shield.Sld.Mv : attack.Caster;
 
         internal static bool IsFromPuppet(NelAttackInfo attack) => OwnerOf(attack) is ShadowNoel || attack.AttackFrom is ShadowNoel;
-
-        public override bool runUi()
-        {
-            var tg = this.Mp.TalkTarget_;
-            bool rt = base.runUi();
-            if (tg != this.Mp.TalkTarget_)
-            {
-                this.Mp.setTalkTarget(tg);
-            }
-            return rt;
-        }
 
         public override void runPre()
         {

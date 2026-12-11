@@ -1,7 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using m2d;
+using CradleLoader;
+using CradleLoader.API;
 using nel;
 using nel.smnp;
 using UnityEngine;
@@ -38,11 +39,13 @@ internal static class EnemySync
     internal static bool BossRound => MatchFlow.CurrentRound?.IsBoss == true;
     internal static bool IsHost => room?.Room.IsHost == true;
     internal static bool ApplyingRemoteHit => attackingPlayer >= 0;
+    /// <summary>Each machine's enemies go only for its own player; the others see them faded, and can still hit them.</summary>
     internal static bool Isolated => Enabled && !BossRound && room.Room.Settings.OnlyLocalEnemyTargets && room.Room.Settings.SpawnMode != EnemySpawnMode.StarterOnly;
-    /// <summary>This machine opens the battle point for its look only: pure PvP, or a guest whose enemies all come from the host.</summary>
+    /// <summary>This machine spawns no enemies of its own: pure PvP, or a guest whose enemies all come from the host. Its battle point is staged.</summary>
     internal static bool Hollow => room != null && (!room.Room.Settings.UsesEnemies ||
         (BossRound || room.Room.Settings.SpawnMode == EnemySpawnMode.StarterOnly) && !room.Room.IsHost);
-    internal static bool IsHollow(EnemySummoner summoner) => Hollow && summoner?.key == MatchFlow.Field?.SummonerKey;
+    /// <summary>The match is opening its battle point; the game's own ways to open one stay shut in a match.</summary>
+    internal static bool Opening { get; private set; }
     internal static bool IsReplica(NelEnemy e) => e != null && (replicas.ContainsKey(e) ||
         (bossReplica != null && e is NelEnemyNested child && child.Parent == bossReplica));
     internal static int? Serial(NelEnemy e) => local.TryGetValue(e, out var s) ? s.Serial : null;
@@ -58,6 +61,7 @@ internal static class EnemySync
         room.EnemyEffectReceived += EnemyEffects.Receive;
         room.BossMistReceived += EnemyEffects.ReceiveMist;
         room.ContactReceived += ReceiveContact;
+        CLAPI.Game.Callbacks.BattleWon += Won;
     }
 
     internal static void Clear()
@@ -71,6 +75,7 @@ internal static class EnemySync
         EnemyShots.Clear();
         BossShotClashes.Clear();
         room.ContactReceived -= ReceiveContact;
+        CLAPI.Game.Callbacks.BattleWon -= Won;
         // Native nested movers keep a reference to their root, including during destruction.
         foreach (var key in remote.Keys.Where(k => remote[k] is NelEnemyNested).ToArray()) Remove(key);
         foreach (var key in remote.Keys.ToArray()) Remove(key);
@@ -111,45 +116,52 @@ internal static class EnemySync
         bySerial.Add(info.Serial, enemy);
     }
 
+    /// <summary>
+    /// Every machine opens the battle point on the fight start, in every mode, for its flash, border and music.
+    /// A machine that spawns no enemies opens it staged; the round's end closes it (<see cref="CloseEncounter"/>).
+    /// </summary>
     internal static void OpenEncounter(PRNoel pr)
     {
         if (room == null || MatchFlow.Field is not RoomBattlefield field) return;
-        // The simulator's battle is the file's own, opened by the simulator itself.
-        if (field.Simulation)
+        Opening = true;
+        try
         {
-            SimBattle.OpenSummoner(pr);
-            return;
+            // The simulator's battle is the file's own, opened by the simulator itself.
+            if (field.Simulation)
+            {
+                SimBattle.OpenSummoner(pr, spawnEnemies: !Hollow);
+                return;
+            }
+            bool none = Enabled && MatchFlow.CurrentRound?.Enemies?.Count == 0;
+            if (none && !Hollow) room.EncounterCleared();
+            var layer = pr.Mp.getLayer(field.Layer);
+            if (layer?.getLabelPoint(field.Label) is not M2LpSummon point)
+            {
+                Plugin.Logger.LogWarning($"Battle point missing in {field.MapKey}: {field.Layer}/{field.Label} (layer unloaded: {layer?.unloaded}).");
+                return;
+            }
+            bool spawns = !Hollow && !none;
+            // The match shows its own result; the game's victory (flash, alert, rewards) stays out.
+            CLAPI.Game.Battles.SetQuietVictory(point);
+            if (CLAPI.Game.Battles.Open(point, spawns))
+                Plugin.Logger.LogInfo($"Opened battle point {field.SummonerKey} ({(spawns ? "spawning" : "staged")}).");
+            else
+                Plugin.Logger.LogWarning($"Battle point {field.SummonerKey} did not open.");
         }
-        if (Enabled && MatchFlow.CurrentRound?.Enemies?.Count == 0)
-        {
-            if (!Hollow) room.EncounterCleared();
-            return;
-        }
-        // A Boss guest also opens the point, for the native music, border and replica rig.
-        var layer = pr.Mp.getLayer(field.Layer);
-        if (layer?.getLabelPoint(field.Label) is not M2LpSummon point)
-        {
-            if (BossRound)
-                Plugin.Logger.LogWarning($"Boss summoner missing in {field.MapKey}: {field.Layer}/{field.Label} (layer unloaded: {layer?.unloaded}).");
-            return;
-        }
-        if (!point.Reader.isActive())
-        {
-            if (BossRound) point.type_no_effect = false;
-            point.openSummoner(null);
-        }
-        if (!BossRound) return;
-        if (point.Reader.isActive())
-            Plugin.Logger.LogInfo($"Opened Boss encounter {field.SummonerKey} ({(Hollow ? "replica" : "host")}).");
-        else
-            Plugin.Logger.LogWarning($"Boss summoner {field.SummonerKey} did not activate.");
+        finally { Opening = false; }
+    }
+
+    /// <summary>The round is decided: its fight ends here. A staged one would never end by itself.</summary>
+    internal static void CloseEncounter()
+    {
+        if (MatchFlow.Field is not RoomBattlefield field || CLAPI.Game.Battles.Current is not M2LpSummon point) return;
+        if (field.Simulation || point.Reader.key == field.SummonerKey) CLAPI.Game.Battles.Close();
     }
 
     internal static void Configure(SummonerPlayer summoner, List<SmnEnemyKind> kinds)
     {
-        // A point opened for its look only has nothing to spawn, even if its run were not blocked.
-        if (IsHollow(summoner.Summoner)) { kinds.Clear(); return; }
-        if (!Enabled) return;
+        // CradleLoader empties a staged point's list itself.
+        if (!Enabled || CLAPI.Game.Battles.IsStaged(summoner.Summoner)) return;
         if (BossRound && summoner.Summoner.key == MatchFlow.Field?.SummonerKey)
         {
             string boss = MatchFlow.Field.BossKey;
@@ -207,9 +219,9 @@ internal static class EnemySync
         }
     }
 
-    internal static void Cleared(EnemySummoner summoner, bool defeated)
+    private static void Won(object _, BattleWonEventArgs e)
     {
-        if (Enabled && defeated && !IsHollow(summoner) && summoner.key == MatchFlow.Field?.SummonerKey) room.EncounterCleared();
+        if (Enabled && !Hollow && e.Point?.Reader.key == MatchFlow.Field?.SummonerKey) room.EncounterCleared();
     }
 
     internal static PR Nearest(NelEnemy enemy)
@@ -260,8 +272,12 @@ internal static class EnemySync
             (!BossRound || c.kind == EnemyContact.HurtMonster || c.tick <= MatchClock.Frame))
         {
             contacts.Dequeue();
-            if (Isolated || !MatchFlow.Fighting) continue;
-            if (c.kind == EnemyContact.HurtPlayer) MatchFlow.ReceiveEnemyHit(c.hit);
+            if (!MatchFlow.Fighting) continue;
+            if (c.kind == EnemyContact.HurtPlayer)
+            {
+                // Isolated enemies do not go for other players.
+                if (!Isolated) MatchFlow.ReceiveEnemyHit(c.hit);
+            }
             else if (bySerial.TryGetValue(c.serial, out var e) && e != null && !e.destructed && e.is_alive)
             {
                 var atk = c.hit.Attack();
@@ -405,7 +421,7 @@ internal static class EnemySync
     internal static int StrikeReplica(NelEnemy e, NelAttackInfo attack)
     {
         var pr = ShadowNoels.LocalPlayer;
-        if (Isolated || !MatchFlow.Fighting || MatchFlow.LocalDown || attack == null || pr == null ||
+        if (!MatchFlow.Fighting || MatchFlow.LocalDown || attack == null || pr == null ||
             !(ReferenceEquals(ShadowNoel.OwnerOf(attack), pr) || attack.AttackFrom == pr) || !FirstContact(e, -1, attack)) return 0;
         if (!replicas.TryGetValue(e, out var id)) return 0;
         room.SendContact(EnemyContact.HurtMonster, id.owner, id.serial, MatchFlow.DescribeHit(attack, pr, e),

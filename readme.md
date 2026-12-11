@@ -12,7 +12,7 @@ Open Multiplayer on the title screen to host or join a room. The host configures
 When the host starts a match, CradleNoels saves the final rules to `BepInEx/config/CradleLoader/CradleNoels/room.json` under the game folder. Each client applies the same JSON before entering the started state. The host's next room reuses these settings with a fresh match seed.
 
 - 游戏版本 / Game version: 0.30i
-- 需要 / Requires: CradleLoader
+- 需要 / Requires: CradleLoader 1.1.0+
 - 状态：开发中 / Status: in development
 
 ## 安装 / Install
@@ -24,6 +24,9 @@ Put `aaaa.cradlenoels.cmod` into the game's `Mods` folder.
 
 `dotnet build CradleNoels.csproj`：编译后会打出 `.cmod` 包。游戏目录取自 CradleToolkit 的设置（`%LOCALAPPDATA%\CradleToolkit\aic_path.txt`）。
 `dotnet build CradleNoels.csproj` builds the `.cmod` package. The game folder comes from the CradleToolkit setting (`%LOCALAPPDATA%\CradleToolkit\aic_path.txt`).
+
+联调 Loader 源码时，可以用 `-p:CradleLoaderAssembly=<dll路径>` 直接引用同游戏版本的构建产物。
+For Loader development, use `-p:CradleLoaderAssembly=<dll path>` to reference a build for the same game version.
 
 ## 许可证 / License
 

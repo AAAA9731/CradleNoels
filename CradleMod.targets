@@ -41,7 +41,9 @@
       <Reference Include="spine-unity" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\spine-unity.dll" Private="false" />
   -->
   <ItemGroup>
-    <Reference Include="CradleLoader" HintPath="$(AicGameDir)\BepInEx\plugins\CradleLoader\CradleLoader.dll" Private="false" />
+    <_CradleLoaderReference Include="$(CradleLoaderAssembly)" Condition="'$(CradleLoaderAssembly)' != ''" />
+    <_CradleLoaderReference Include="$(AicGameDir)\BepInEx\plugins\CradleLoader\CradleLoader.dll" Condition="'$(CradleLoaderAssembly)' == ''" />
+    <Reference Include="CradleLoader" HintPath="@(_CradleLoaderReference)" Private="false" />
     <Reference Include="BepInEx.Core" HintPath="$(AicGameDir)\BepInEx\core\BepInEx.Core.dll" Private="false" />
     <Reference Include="BepInEx.Unity.Common" HintPath="$(AicGameDir)\BepInEx\core\BepInEx.Unity.Common.dll" Private="false" />
     <Reference Include="BepInEx.Unity.Mono" HintPath="$(AicGameDir)\BepInEx\core\BepInEx.Unity.Mono.dll" Private="false" />
@@ -59,8 +61,8 @@
            Text="The AliceInCradle folder is not set. Open Main.cminfo and pick it under 'This computer', or put the folder path in an aic_path.txt next to the project." />
     <Error Condition="'$(AicGameDir)' != '' And !Exists('$(AicGameDir)\AliceInCradle_Data\Managed\Assembly-CSharp.dll')"
            Text="'$(AicGameDir)' is not an AliceInCradle folder (AliceInCradle_Data\Managed\Assembly-CSharp.dll not found). Pick the folder that contains AliceInCradle.exe in Main.cminfo, under 'This computer'." />
-    <Error Condition="'$(AicGameDir)' != '' And Exists('$(AicGameDir)\AliceInCradle_Data') And !Exists('$(AicGameDir)\BepInEx\plugins\CradleLoader\CradleLoader.dll')"
-           Text="CradleLoader is not installed in '$(AicGameDir)' (BepInEx\plugins\CradleLoader\CradleLoader.dll not found). Install CradleLoader into the game first." />
+    <Error Condition="'$(AicGameDir)' != '' And Exists('$(AicGameDir)\AliceInCradle_Data') And !Exists('@(_CradleLoaderReference)')"
+           Text="CradleLoader.dll was not found at '@(_CradleLoaderReference)'. Install CradleLoader or point CradleLoaderAssembly to a matching build." />
   </Target>
 
   <!--

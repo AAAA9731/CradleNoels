@@ -20,12 +20,16 @@ internal sealed class MatchDriver : MonoBehaviour
         Plugin.Logger.LogInfo("Started the frame driver.");
     }
 
-    private void OnGUI() { ChatOverlay.Draw(); ResultOverlay.Draw(); }
-    private void LateUpdate() => ResultOverlay.ShowCursor();
+    private void OnGUI() => ChatOverlay.Draw();
+    private void LateUpdate() => ResultPage.ShowCursor();
 
     private void Update()
     {
         MatchFlow.Tick();
+        ResultPage.Tick();
+        ChatColumn.TickAll();
+        SimBattlePanel.Tick();
+        TitleFlow.TickClosingPage();
         if (!MatchFlow.Settled) ShadowNoels.Tick();
         if (!MatchClock.Running && !MatchFlow.LocalDown && !MatchFlow.Settled) WormWalls.Tick();
     }

@@ -3,7 +3,6 @@ using System.Linq;
 using nel;
 using m2d;
 using UnityEngine;
-using CradleLoader.UI;
 using CradleNoels.Localization;
 
 namespace CradleNoels.Battle;
@@ -24,7 +23,7 @@ internal sealed class PvpRound : IDisposable
     private Map2d map;
     private M2DrawBinder bars;
     private ShadowNoel watched;
-    private ResultOverlay result;
+    private ResultPage result;
     internal bool Finished { get; private set; }
     internal bool LocalDown => reported || lives.TryGetValue(room.Room.LocalPlayer.Id, out var s) && s != LifeState.Alive;
     internal bool CanAttack(int id) => !Finished && (!lives.TryGetValue(id, out var s) || s == LifeState.Alive);
@@ -241,7 +240,8 @@ internal sealed class PvpRound : IDisposable
         ClearPrompt();
         var pr = ShadowNoels.LocalPlayer;
         if (pr?.NM2D.GM?.isActive() == true) pr.NM2D.GM.deactivate(true);
-        result = new ResultOverlay(room);
+        EnemySync.CloseEncounter();
+        result = new ResultPage(room);
     }
 
     public void Dispose()

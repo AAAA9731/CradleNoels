@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using CradleLoader;
+using CradleLoader.API;
 using nel;
 
 namespace CradleNoels.Battle;
@@ -8,8 +10,7 @@ namespace CradleNoels.Battle;
 internal static class MapWeather
 {
     internal static bool Conflict(WeatherItem.WEATHER a, WeatherItem.WEATHER b) =>
-        (WeatherItem.getDescription(a).conflict & (1u << (int)b)) != 0 ||
-        (WeatherItem.getDescription(b).conflict & (1u << (int)a)) != 0;
+        CLAPI.Game.World.WeatherConflicts((GameWeather)a, (GameWeather)b);
 
     internal static int Mask(IEnumerable<RoomConfigEntry> entries)
     {
@@ -34,22 +35,27 @@ internal static class MapWeather
         }
     }
 
-    private const string Flag = "CradleNoelsMatchWeather";
-    private static NightController active;
-    internal static bool Overrides(NightController night) => active != null && active == night;
-    internal static void Apply(NightController night, int mask)
+    private static IDisposable active;
+    private static int appliedMask = -1;
+
+    internal static void Apply(int mask)
     {
-        if (mask < 0 || night == null || active == night) return;
-        Clear();
-        active = night;
-        night.initTemporaryWeather(Flag, 0);
-        night.applyWeatherDebug("NORMAL");
-        night.initTemporaryWeather(Flag, mask);
+        if (mask < 0 || mask == appliedMask) return;
+        var kinds = new List<GameWeather>();
+        for (int i = 1; i < (int)WeatherItem.WEATHER._MAX; i++)
+            if ((mask & (1 << i)) != 0) kinds.Add((GameWeather)i);
+        var next = CLAPI.Game.World.OverrideWeather(kinds.ToArray());
+        if (next == null) return;
+        active?.Dispose();
+        active = next;
+        appliedMask = mask;
     }
 
     internal static void Clear()
     {
-        active?.initTemporaryWeather(Flag, -1);
+        var previous = active;
         active = null;
+        appliedMask = -1;
+        previous?.Dispose();
     }
 }

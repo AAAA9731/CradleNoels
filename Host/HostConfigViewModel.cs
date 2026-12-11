@@ -3,7 +3,6 @@ using System.Linq;
 using System.Net.NetworkInformation;
 using CradleLoader.UI;
 using CradleNoels.Localization;
-using CradleNoels.Title;
 
 namespace CradleNoels.Host
 {

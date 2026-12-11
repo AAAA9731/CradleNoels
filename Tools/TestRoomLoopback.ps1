@@ -47,12 +47,12 @@ $sessions = [Collections.Generic.List[object]]::new()
 $hostSettings = NewObject (TypeOf 'Host.HostRoomSettings') @($Port,'loopback-test',600)
 $presetFile = Join-Path ([IO.Path]::GetTempPath()) ("CradleNoels-room-" + [guid]::NewGuid().ToString('N') + ".json")
 function HostWithPreset {
-    $sessionType.GetMethod('OpenHost',$flags).Invoke($null,@($hostSettings,$content,$presetFile.PSObject.BaseObject))
+    $sessionType.GetMethod('OpenHost',$flags).Invoke($null,@($hostSettings,$content,$presetFile.PSObject.BaseObject,'loopback-test-mods'))
 }
 $server = HostWithPreset
 $sessions.Add($server)
 function Join([string]$password) {
-    $client = $sessionType.GetMethod('Join',$flags).Invoke($null,@('127.0.0.1',(Value $server 'Port'),$password,$content))
+    $client = $sessionType.GetMethod('Join',$flags).Invoke($null,@('127.0.0.1',(Value $server 'Port'),$password,$content,'loopback-test-mods'))
     $sessions.Add($client)
     return $client
 }
@@ -159,6 +159,7 @@ try {
     Assert ($opponents.Invoke($settings,@(1,2)) -and !$opponents.Invoke($settings,@(1,1))) 'PvPvE opposing factions'
     $settings.FactionCount=3
     $hostRoom.CycleAssignmentCommand.Execute($null)
+    $hostRoom.CycleAssignmentCommand.Execute($null)
     Until { $one.LocalPlayer.CanChooseFaction -and $two.Settings.FactionCount -eq 3 } 'PvPvE self-selection'
     foreach ($room in @($hostRoom,$one,$two)) {
         foreach ($member in $room.Players) {
@@ -235,7 +236,7 @@ try {
         $saved.loadout[0].quantity -eq 9 -and !$json.Contains('loopback-test')) 'Wrong JSON on disk'
     $encode=(TypeOf 'Network.MatchConfiguration').GetMethod('Encode',$flags)
     foreach ($guest in @($one,$rejoined)) {
-        Assert ([Text.Encoding]::UTF8.GetString($encode.Invoke($null,@($guest.Settings))) -ceq $json) 'Guest started with a different JSON configuration'
+        Assert ([Text.Encoding]::UTF8.GetString($encode.Invoke($null,@($guest.Settings,$true))) -ceq $json) 'Guest started with a different JSON configuration'
     }
     $late=Join 'loopback-test'
     Until { (Value $late 'End') -eq 'Started' } 'started room rejected a new join'
@@ -249,6 +250,11 @@ try {
         $restored.Settings.FactionCount -eq 3 -and $restored.Settings.Loadout[0].Quantity -eq 9 -and
         (Value (RoundZero $restored.Settings) 'Enemies')['addon.test.enemy'] -eq 7) 'New host room lost saved rules'
     $restored.Settings.Rounds=12
+    $server=$reopened
+    $retry=Join 'loopback-test'
+    Until { (Value $retry 'InRoom') } 'guest joins restored room'
+    (Value $retry 'Room').ActionCommand.Execute($null)
+    Until { $restored.ActionCommand.CanExecute($null) } 'restored room ready'
     $restored.ActionCommand.Execute($null)
     Assert ($restored.Started -and ([IO.File]::ReadAllText($presetFile) | ConvertFrom-Json).rounds -eq 12) 'Second start did not replace the JSON'
     "PASS 127.0.0.1 port $(Value $server 'Port'): two guests, password, nickname background rerolls, game modes, faction choice and hidden random assignments, room settings, ready/cancel, selected kick, rejoin, start JSON on both peers, saved preset restore and replacement."

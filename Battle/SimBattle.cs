@@ -1,11 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using CradleLoader;
 using CradleNoels.Network;
 using CradleNoels.Room.Lobby;
 using evt;
-using m2d;
 using nel;
 using nel.mgm.smncr;
 using PixelLiner.PixelLinerLib;
@@ -275,10 +273,12 @@ internal static class SimBattle
         Plugin.Logger.LogInfo($"Simulated battle applied, spawn {ownSpawn.X},{ownSpawn.Y}.");
     }
 
-    /// <summary>Called when the simulated summoner opens on the fight start: the file's own enemies, then the player on its spawn.</summary>
-    internal static void OpenSummoner(PRNoel pr)
+    /// <summary>Called when the simulated summoner opens on the fight start: the file's own enemies (none when staged), then the player on its spawn.</summary>
+    internal static void OpenSummoner(PRNoel pr, bool spawnEnemies)
     {
         if (!applied || lp == null) return;
+        CradleLoader.CLAPI.Game.Battles.SetStaged(lp, !spawnEnemies);
+        CradleLoader.CLAPI.Game.Battles.SetQuietVictory(lp);
         if (!lp.openSummoner(danger, weather)) Plugin.Logger.LogWarning("The simulated battle could not be opened.");
         MoveTo(pr, ownSpawn);
     }

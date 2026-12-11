@@ -4,14 +4,12 @@ using System.Linq;
 using System.Text;
 using CradleLoader;
 using CradleLoader.DevConsole;
-using CradleNoels.Network;
 using CradleNoels.Shadow;
 using evt;
 using m2d;
 using nel;
 using nel.mgm;
 using UnityEngine;
-using XX;
 
 namespace CradleNoels.Battle;
 
@@ -41,14 +39,15 @@ internal static class MatchFlow
     private static BattleArena arena;
     private static UiMgmTimer timer;
     private static bool worldStarted, placed, reported, warnedEvent, equipped;
+    private static Map2d readyMap;
     private static float reportedAt;
-    private static int framesInWorld, framesSincePlaced, framesWrongMap;
+    private static int framesSincePlaced, framesWrongMap;
     private static float nextPose;
     private static NoelSnapshot lastPose;
     private static ulong lastStatusBits;
     private static (int countdown, int round)? pendingBegin;
     private static bool matchWorld;
-    private static string pendingExit, titleNotice;
+    private static string titleNotice;
     private static int titleNoticeFrames;
     private static readonly System.Collections.Generic.Queue<(int from, HitInfo hit)> incomingHits = new();
     private static readonly System.Collections.Generic.Queue<(int id, int hp, int mp, int style)> shownDamage = new();
@@ -70,17 +69,13 @@ internal static class MatchFlow
     internal static bool Spectating => round?.Spectator == true;
     internal static bool IsSpectator(PR pr) => pr is ShadowNoel puppet ? round?.IsOut(puppet.ID) == true : Spectating && pr == ShadowNoels.LocalPlayer;
     private static bool transitionRequested, leaveRequested;
-    // A world that has to be left once it has finished loading, and the reason to show on the title screen.
-    private static bool exitPending;
-    private static string exitNotice;
-    private static int readyFrames;
     // Whether the last round had anyone to fight: a series whose players all share a side is still worth playing.
     private static bool hadOpponents;
 
     private static void RequestTransition()
     {
         transitionRequested = true;
-        ResultOverlay.BeginClose();
+        ResultPage.BeginClose();
     }
 
     private static void Transition()
@@ -100,7 +95,6 @@ internal static class MatchFlow
     /// <summary>A match with no enemies (pure PvP) has no battle points and no mana plants to start a fight with.</summary>
     internal static bool NoEnemies => session?.Room != null && !session.Room.Settings.UsesEnemies;
     internal static RoomBattlefield Field => @field;
-    internal static string PhaseName => phase.ToString();
 
     internal static void Install()
     {
@@ -108,21 +102,19 @@ internal static class MatchFlow
         CLAPI.Game.Callbacks.WorldStarted += (_, _) =>
         {
             MatchDriver.Ensure();
-            if (!matchWorld) return;
-            worldStarted = true;
-            // The match ended while this world was still loading, when there was no game to leave yet.
-            if (!Active && !exitPending) ExitWhenLoaded(titleNotice);
+            worldStarted = matchWorld && CLAPI.Game.World.IsTemporary;
         };
+        CLAPI.Game.Callbacks.MapChanged += (_, _) => readyMap = null;
+        CLAPI.Game.Callbacks.PlayerMapReady += (_, e) => readyMap = e.Map;
         // Back at the title screen the match is over, however it ended.
         CLAPI.Game.Callbacks.WorldEnded += (_, _) =>
         {
             if (Active)
             {
-                if (!worldStarted) return;
                 Stop("the world ended");
             }
-            exitPending = false;
             matchWorld = false;
+            readyMap = null;
         };
     }
 
@@ -132,7 +124,7 @@ internal static class MatchFlow
         Stop("a new match began");
         MatchDriver.Ensure();
         session = started;
-        transitionRequested = leaveRequested = exitPending = false;
+        transitionRequested = leaveRequested = false;
         matchWorld = true;
         incomingHits.Clear();
         shownDamage.Clear();
@@ -142,7 +134,8 @@ internal static class MatchFlow
         previousRunInBackground = restoreRunInBackground;
         phase = Phase.Loading;
         worldStarted = placed = reported = warnedEvent = equipped = false;
-        framesInWorld = framesSincePlaced = framesWrongMap = 0;
+        readyMap = null;
+        framesSincePlaced = framesWrongMap = 0;
         pendingBegin = null;
         nextPose = 0f;
         lastPose = null;
@@ -198,13 +191,12 @@ internal static class MatchFlow
         hadOpponents = opposed;
     }
 
-    /// <summary>Resets the game state for a new game; it then starts in the battlefield's map instead of the opening (see <see cref="ApplyFirstMap"/>).</summary>
-    internal static void PrepareNewGame() => COOK.clear();
-
-    /// <summary>Called after the game sets up a new game: while a match is pending, its first map is the battlefield.</summary>
-    internal static void ApplyFirstMap()
+    internal static void LaunchFailed()
     {
-        if (session != null && field != null) COOK.first_map_key = field.MapKey;
+        Stop("failed to start the temporary world");
+        matchWorld = false;
+        titleNotice = Localization.CradleNoelsText.cradlenoels_match_load_timeout;
+        titleNoticeFrames = 0;
     }
 
     /// <summary>
@@ -214,39 +206,14 @@ internal static class MatchFlow
     private static void EndMatch(string reason, string notice)
     {
         Stop(reason);
-        pendingExit = notice;
+        ExitToTitle(notice);
     }
-
-    private static void ExitWhenLoaded(string notice)
-    {
-        exitPending = true;
-        exitNotice = notice;
-        readyFrames = 0;
-    }
-
-    /// <summary>The game has built its world and the player is in it.</summary>
-    private static bool Loaded(NelM2DBase game) => !game.transferring_game_stopping && game.curMap?.getKeyPr() is PR;
 
     private static void ExitToTitle(string notice)
     {
-        // Quitting a half loaded world leaves the game unable to load the next one.
-        if (M2DBase.Instance is NelM2DBase loading && !Loaded(loading))
-        {
-            ExitWhenLoaded(notice);
-            return;
-        }
         titleNotice = notice;
         titleNoticeFrames = 0;
-        try
-        {
-            if (M2DBase.Instance is NelM2DBase game) game.quitGame("SceneTitle");
-        }
-        catch (Exception ex)
-        {
-            Plugin.Logger.LogWarning("Returning to the title screen: " + ex.Message);
-            Notify(notice);
-            titleNotice = null;
-        }
+        CLAPI.Game.World.ReturnFromTemporary();
     }
 
     /// <summary>Called every title-screen frame: once the title has settled, shows the reason the last match ended.</summary>
@@ -257,11 +224,7 @@ internal static class MatchFlow
         titleNotice = null;
         try
         {
-            // The loader's one-button notice is internal; its public confirm dialog is the fallback.
-            var notice = typeof(CradleLoader.UI.CuiDialog).GetMethod("Notice",
-                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
-            if (notice != null) notice.Invoke(null, new object[] { text, null, null });
-            else CradleLoader.UI.CuiDialog.Confirm(text, null);
+            CradleLoader.UI.CuiDialog.Notice(text);
         }
         catch (Exception ex)
         {
@@ -361,14 +324,6 @@ internal static class MatchFlow
         var others = room.Players.Where(p => !p.IsLocal).ToList();
         if (others.Count == 0) return false;
         return room.Settings.MainMode == GameMode.PvE || others.Any(p => ShadowNoels.AreOpponents(room.LocalPlayer.Faction, p.Faction));
-    }
-
-    internal static void Notify(string text)
-    {
-        if (string.IsNullOrWhiteSpace(text)) return;
-        if (session != null) { session.AddNotice(text); return; }
-        try { UILog.Instance.AddAlert(text); }
-        catch (Exception ex) { Plugin.Logger.LogDebug("Showing a notice: " + ex.Message); }
     }
 
     /// <summary>Called when the local player's attack lands on a remote player's puppet: that player's own machine decides what the hit does.</summary>
@@ -490,21 +445,6 @@ internal static class MatchFlow
 
     internal static void Tick()
     {
-        if (pendingExit != null)
-        {
-            string notice = pendingExit;
-            pendingExit = null;
-            ExitToTitle(notice);
-            return;
-        }
-        if (exitPending)
-        {
-            // A moment after the player appears, so that the rest of the loading is done too.
-            if (M2DBase.Instance is NelM2DBase world && (!Loaded(world) || ++readyFrames < 30)) return;
-            exitPending = false;
-            ExitToTitle(exitNotice);
-            return;
-        }
         if (session == null) return;
         if (leaveRequested)
         {
@@ -523,7 +463,7 @@ internal static class MatchFlow
         }
         if (transitionRequested)
         {
-            if (ResultOverlay.CloseComplete) Transition();
+            if (ResultPage.CloseComplete) Transition();
             return;
         }
         if (session.End != RoomEnd.None && round?.AwaitingFinalFrame != true)
@@ -539,13 +479,11 @@ internal static class MatchFlow
 
         if (Settled) return;
         var local = ShadowNoels.LocalPlayer;
-        if (local == null || local.destructed || local.Mp == null)
+        if (local == null || local.destructed || local.Mp == null || !ReferenceEquals(local.Mp, readyMap))
         {
             placed = false;
-            framesInWorld = 0;
             return;
         }
-        framesInWorld++;
         if (!Fighting) incomingHits.Clear();
         ReplayOthers();
 
@@ -560,11 +498,10 @@ internal static class MatchFlow
             return;
         }
         framesWrongMap = 0;
-        if (field != null) MapWeather.Apply(local.NM2D.NightCon, weatherMask);
+        if (field != null) MapWeather.Apply(weatherMask);
 
         if (!placed && arena != null)
         {
-            if (!local.Mp.point_prepared || local.Mp.need_init_action || local.Mp.need_reentry_flag) return;
             Place(local);
             if (!placed) return;
         }

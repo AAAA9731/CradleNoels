@@ -74,6 +74,18 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Update="Battle\Result.cui.cs">
+      <DependentUpon>Result.cui</DependentUpon>
+    </Compile>
+    <Compile Update="Battle\Result.cui.g.cs">
+      <DependentUpon>Result.cui</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <Visible>False</Visible>
+    </Compile>
+    <Compile Update="Battle\ResultViewModel.cs">
+      <DependentUpon>Result.cui</DependentUpon>
+    </Compile>
     <Compile Update="Client\JoinRoom.cui.cs">
       <DependentUpon>JoinRoom.cui</DependentUpon>
     </Compile>
@@ -200,6 +212,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="Battle\Result.cui">
+      <Generator>CradleCuiGenerator</Generator>
+      <LastGenOutput>Result.cui.g.cs</LastGenOutput>
+    </None>
     <None Update="Client\JoinRoom.cui">
       <Generator>CradleCuiGenerator</Generator>
       <LastGenOutput>JoinRoom.cui.g.cs</LastGenOutput>

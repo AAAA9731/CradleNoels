@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using nel;
+﻿using nel;
 using m2d;
 using UnityEngine;
 using XX;

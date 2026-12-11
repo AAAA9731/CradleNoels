@@ -62,17 +62,6 @@ internal sealed partial class RoomSession
         SimChanged?.Invoke();
     }
 
-    /// <summary>Host: closes the simulator.</summary>
-    internal void CloseSim()
-    {
-        if (host == null || !simOpen || !InSimMatch) return;
-        simOpen = false;
-        simFile = null;
-        simReady.Clear();
-        PublishSimState();
-        SimChanged?.Invoke();
-    }
-
     /// <summary>Host: starts the simulator on every machine. A player with a point in spawns starts there, everyone else at the fallback.</summary>
     internal void StartSim(int danger, uint weather, uint seed, SimPoint fallback, IReadOnlyDictionary<int, SimPoint> spawns)
     {

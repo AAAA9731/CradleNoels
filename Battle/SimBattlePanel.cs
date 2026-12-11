@@ -1,8 +1,6 @@
-﻿using CradleNoels.Title;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using CradleLoader;
 using CradleLoader.UI;
-using CradleNoels.Network;
 using CradleNoels.Room.Lobby;
 using nel;
 using nel.mgm.smncr;
@@ -41,6 +39,20 @@ internal static class SimBattlePanel
     private static int askFrame = -1;
     private static readonly HashSet<aBtn> hiddenRows = new();
     private const string StartKey = "_smnc_generate_pr";
+    private const string CoverKey = "CRADLENOELS_SIMLOBBY";
+    private static bool covering;
+    /// <summary>The chat of the lobby window.</summary>
+    internal static readonly ChatColumn Chat = new(() => lobby?.State == CUIState.Shown && !SimRules.IsOpen && dialog?.IsOpen != true, enterOpens: false);
+
+    /// <summary>Every frame: the lobby and its settings page are not to be covered by the player's picture.</summary>
+    internal static void Tick()
+    {
+        bool shown = LobbyShown;
+        if (shown == covering) return;
+        covering = shown;
+        if (shown) HudCover.Hide(CoverKey);
+        else HudCover.Restore(CoverKey);
+    }
 
     private static RoomSession Session => SimBattle.Session;
 
@@ -62,6 +74,7 @@ internal static class SimBattlePanel
     internal static void Close()
     {
         SimRules.Close(restorePanel: false);
+        Chat.Suspend();
         // Destroyed without hiding first: at world end its boxes can be gone, and the creator goes away with them.
         TitleFlow.Discard(lobby);
         lobby = null;
@@ -94,7 +107,11 @@ internal static class SimBattlePanel
         lobbyModel.Refresh();
         // A window shown again would keep its old texts (a spawn just placed, for one), so it is rebuilt first.
         if (lobby == null) lobby = new CUIRuntime(new SIMLOBBY { ViewModel = lobbyModel });
-        else lobby.Rebuild();
+        else
+        {
+            Chat.Suspend(resume: true);
+            lobby.Rebuild();
+        }
         lobby.Show();
         lobby.Focus();
     }
@@ -119,13 +136,18 @@ internal static class SimBattlePanel
     }
 
     /// <summary>Hides the lobby window, leaving the room settings page as it is.</summary>
-    internal static void Conceal() => lobby?.Hide();
+    internal static void Conceal()
+    {
+        Chat.Suspend();
+        lobby?.Hide();
+    }
 
     /// <summary>Rebuilds the lobby window from the room session, when it is the one on screen.</summary>
     internal static void Redraw()
     {
         if (Owner == null || lobby == null || Owner.state != State || lobby.State != CUIState.Shown) return;
         lobbyModel.Refresh();
+        Chat.Suspend(resume: true);
         lobby.Rebuild();
     }
 
@@ -169,7 +191,7 @@ internal static class SimBattlePanel
                 else AskLeave();
             }
         }
-        else if (askFrame < 0 && creator.state == State && !dialogOpen && !dialogWasOpen && !ChatOverlay.BlocksInput && IN.isCancelPD())
+        else if (askFrame < 0 && creator.state == State && !dialogOpen && !dialogWasOpen && !ChatOverlay.BlocksInput && TitleFlow.CancelPressed())
         {
             SND.Ui.play("cancel");
             askFrame = UnityEngine.Time.frameCount;

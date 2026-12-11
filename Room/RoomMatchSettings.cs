@@ -338,14 +338,6 @@ namespace CradleNoels.Room
         public string Name => Content.Name;
         public string Key => Content.Key;
 
-        public string KindLabel => Kind switch
-        {
-            RoomEntryKind.Equipment => CradleNoelsText.cradlenoels_room_equipment,
-            RoomEntryKind.Item => CradleNoelsText.cradlenoels_room_item,
-            RoomEntryKind.Enemy => CradleNoelsText.cradlenoels_room_enemy,
-            _ => RoomCategories.Of(Kind).Title(),
-        };
-
 
         public int Quantity
         {

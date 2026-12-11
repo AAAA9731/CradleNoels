@@ -1,6 +1,5 @@
 ﻿using HarmonyLib;
 using nel;
-using nel.title;
 using CradleNoels.Title;
 
 namespace CradleNoels.Patches;

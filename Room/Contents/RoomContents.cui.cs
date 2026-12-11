@@ -1,7 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using CradleLoader.UI;
 using CradleNoels.Localization;
-using CradleNoels.Title;
 using nel;
 
 namespace CradleNoels.Room.Contents;

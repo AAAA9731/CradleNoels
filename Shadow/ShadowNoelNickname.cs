@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections;
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using m2d;
 using nel;
 using UnityEngine;
@@ -9,7 +7,7 @@ using XX;
 namespace CradleNoels.Shadow
 {
     /// <summary>
-    /// Floating label that follows a Noel: a player's nickname, or the short message they just sent.
+    /// Floating label that follows a Noel with the player's nickname.
     /// It is a map mover so it moves with the map, but its text is drawn on the GUI layer.
     /// </summary>
     public class ShadowNoelNickname : M2Attackable
@@ -32,7 +30,6 @@ namespace CradleNoels.Shadow
         private string baseText = "";
         private string suffix = "";
         private string shownText = "";
-        private bool userHidden;
         private Color32 txColor = MTRX.ColWhite;
         private Color32 bgColor = new(0, 0, 0, 1);
         private float txSize = 18f;
@@ -86,11 +83,6 @@ namespace CradleNoels.Shadow
             return this.followTarget;
         }
 
-        public bool HasTarget()
-        {
-            return this.followTarget != null && !this.followTarget.destructed;
-        }
-
         /// <summary>Sets the text; an empty text hides the label until the next one.</summary>
         public void SetText(string text)
         {
@@ -107,16 +99,6 @@ namespace CradleNoels.Shadow
             if (this.suffix == value) return;
             this.suffix = value;
             Refresh();
-        }
-
-        public void ShowText()
-        {
-            this.userHidden = false;
-        }
-
-        public void HideText()
-        {
-            this.userHidden = true;
         }
 
         public void SetTextColor(Color32 color)
@@ -136,32 +118,10 @@ namespace CradleNoels.Shadow
             this.Tx?.Size(size);
         }
 
-        public void SetTextAlign(ALIGN ax, ALIGNY ay)
-        {
-            this.txAlign = ax;
-            this.txAlignY = ay;
-            this.Tx?.Align(ax).AlignY(ay);
-        }
-
         public void SetTextOffset(float pixelX, float pixelY)
         {
             this.txOffsetPixelX = pixelX;
             this.txOffsetPixelY = pixelY;
-        }
-
-        public void SetAlpha(float alpha)
-        {
-            this.Tx?.Alpha(alpha);
-        }
-
-        public string GetCurrentText()
-        {
-            return this.baseText;
-        }
-
-        public bool IsTextShowing()
-        {
-            return this.GobTx != null && this.GobTx.activeSelf;
         }
 
         public void SetBgColor(Color color)
@@ -290,7 +250,7 @@ namespace CradleNoels.Shadow
             base.runPost();
             if (base.destructed) return;
             // The text and its backing bar show and hide together; the bar used to stay behind when the text went away.
-            bool visible = this.Tx != null && this.shownText.Length > 0 && !this.userHidden && ShadowNoels.ShowNicknames;
+            bool visible = this.Tx != null && this.shownText.Length > 0 && ShadowNoels.ShowNicknames;
             if (this.Tx != null)
             {
                 if (this.GobTx.activeSelf != visible) this.GobTx.SetActive(visible);
@@ -317,32 +277,6 @@ namespace CradleNoels.Shadow
             }
             this.followTarget = null;
             base.destruct();
-        }
-
-        private Coroutine Msg;
-
-        /// <summary>Shows a localized message letter by letter, then clears it.</summary>
-        public void ShowMsg(string txtID)
-        {
-            if (Msg != null)
-            {
-                StopCoroutine(Msg);
-                Msg = null;
-            }
-            Msg = StartCoroutine(OnMsg(txtID));
-        }
-
-        public IEnumerator OnMsg(string txtID)
-        {
-            string text = TX.Get(txtID);
-            for (int i = 0; i < text.Length; i++)
-            {
-                SetText(text[..(i + 1)]);
-                yield return new WaitForSecondsRealtime(0.25f);
-            }
-            yield return new WaitForSecondsRealtime(2f);
-            SetText("");
-            Msg = null;
         }
     }
 }

@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using CradleNoels.Room;
 using LiteNetLib.Utils;
 
 namespace CradleNoels.Network;
@@ -114,7 +113,7 @@ internal sealed class RoomWireCatalog
 
 internal static class RoomWire
 {
-    internal const string Protocol = "CradleNoels/lobby/26";
+    internal const string Protocol = "CradleNoels/lobby/27";
 
     internal static void WriteSettings(NetDataWriter w, RoomMatchSettings s)
     {

@@ -1,6 +1,4 @@
-﻿using System;
-using CradleNoels.Localization;
-using nel;
+﻿using nel;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using XX;
@@ -11,29 +9,26 @@ internal static class ChatOverlay
 {
     private const string Field = "CradleNoelsChatText";
     private static RoomSession session;
-    private static bool editing, focus, lobby, returnHeld;
+    private static bool editing, focus, returnHeld;
     private static int blockFrame = -1, openFrame;
+    private static ImeGuard ime;
     private static string draft = "";
     private static Vector2 scroll;
     private static long revision = -1;
     private static float lastHeight, lastWidth;
     private static string language;
     private static readonly System.Collections.Generic.List<(string Text, float Top, float Height, bool System)> rows = new();
-    private static GUIStyle line, system, field, title;
-    private static Keyboard imeKeyboard;
-    private static bool composing;
-    private static int imeCommitFrame = -1;
-    internal static bool BlocksInput => session != null && (editing || Time.frameCount == blockFrame);
+    private static GUIStyle line, system, field;
+    internal static bool BlocksInput => session != null && (editing || Time.frameCount == blockFrame) || ChatColumn.Typing;
 
     private static bool Bind()
     {
-        var current = MatchFlow.BattleChat ?? TitleFlow.LobbyChat;
-        bool isLobby = current != null && (MatchFlow.BattleChat == null || SimBattlePanel.LobbyShown);
-        if (session != current || lobby != isLobby)
+        // The windows of the room, the simulation lobby and the settlement have their own chat.
+        var current = SimBattlePanel.LobbyShown ? null : MatchFlow.BattleChat;
+        if (session != current)
         {
             Close(false);
             session = current;
-            lobby = isLobby;
             revision = -1;
             scroll = Vector2.zero;
             blockFrame = -1;
@@ -45,40 +40,33 @@ internal static class ChatOverlay
     {
         editing = focus = true;
         openFrame = Time.frameCount;
-        imeKeyboard = Keyboard.current;
-        if (imeKeyboard != null)
-        {
-            imeKeyboard.onIMECompositionChange += Composition;
-            imeKeyboard.SetIMEEnabled(true);
-        }
+        ime = new ImeGuard();
     }
 
-    internal static void EndEditing() => Close(false);
-
-    private static void Composition(UnityEngine.InputSystem.LowLevel.IMECompositionString value)
+    /// <summary>Ends the typing and hands the half-written message to whoever shows the chat next.</summary>
+    internal static string TakeDraft()
     {
-        if (composing && value.Count == 0) imeCommitFrame = Time.frameCount;
-        composing = value.Count > 0;
+        string text = editing ? draft : "";
+        Close(false);
+        return text;
     }
 
     private static void Close(bool send)
     {
         if (send && editing) session?.SendChat(draft);
-        if (imeKeyboard != null)
-        {
-            imeKeyboard.onIMECompositionChange -= Composition;
-            imeKeyboard.SetIMEEnabled(false);
-            imeKeyboard = null;
-        }
+        ime?.Dispose();
+        ime = null;
         if (editing) blockFrame = Time.frameCount;
-        composing = false; editing = focus = false; draft = "";
+        editing = focus = false; draft = "";
     }
 
     internal static void ReadKeys()
     {
-        if (!Bind() || Keyboard.current is not Keyboard kb) return;
+        if (Keyboard.current is not Keyboard kb) return;
+        ChatColumn.ReadKeys(kb);
+        if (MatchFlow.Settled || !Bind()) return;
         bool held = kb.enterKey.isPressed || kb.numpadEnterKey.isPressed;
-        if (!lobby && !MatchFlow.Settled && !editing && held && !returnHeld && Time.frameCount != blockFrame) Start();
+        if (!editing && held && !returnHeld && Time.frameCount != blockFrame) Start();
         returnHeld = held;
     }
 
@@ -94,28 +82,20 @@ internal static class ChatOverlay
         try
         {
             bool portraitRight = CFGSP.uipic_lr == CFGSP.UIPIC_LR.R;
-            Rect box = lobby ? new Rect(960, 76, 300, 568) : new Rect(portraitRight ? 18 : 902, 442, 360, 210);
-            DrawPanel(box, lobby, settlement: false, interactive: true);
+            DrawPanel(new Rect(portraitRight ? 18 : 902, 442, 360, 210));
         }
         finally { GUI.depth = previousDepth; GUI.matrix = previousMatrix; }
     }
 
-    internal static void DrawSettlement(Rect box, bool interactive)
-    {
-        if (Bind()) DrawPanel(box, true, settlement: true, interactive: interactive);
-    }
-
-    private static void DrawPanel(Rect box, bool showInput, bool settlement, bool interactive)
+    private static void DrawPanel(Rect box)
     {
         line ??= new GUIStyle(GUI.skin.label) { fontSize = 15, wordWrap = true, richText = false, padding = new RectOffset(2, 2, 1, 1) };
         system ??= new GUIStyle(line) { normal = { textColor = new Color(1f, 0.85f, 0.57f) } };
-        title ??= new GUIStyle(line) { fontSize = 17, fontStyle = FontStyle.Bold };
         field ??= new GUIStyle(GUI.skin.textField) { fontSize = 16, richText = false };
         GUI.Box(box, GUIContent.none);
         float left = box.x + 10, width = box.width - 20;
         float top = box.y + 7;
-        if (showInput) { GUI.Label(new Rect(left, top, width, 24), CradleNoelsText.cradlenoels_chat, title); top += 33; }
-        var viewport = new Rect(left, top, width, box.yMax - top - (showInput || editing ? 48 : 9));
+        var viewport = new Rect(left, top, width, box.yMax - top - (editing ? 48 : 9));
         float contentWidth = width - 22;
         string locale = TX.getCurrentFamilyName();
         if (session.ChatRevision != revision || contentWidth != lastWidth || locale != language)
@@ -139,31 +119,19 @@ internal static class ChatOverlay
             if (row.Top + row.Height >= scroll.y && row.Top <= scroll.y + viewport.height)
                 GUI.Label(new Rect(0, row.Top, contentWidth, row.Height), row.Text, row.System ? system : line);
         GUI.EndScrollView();
-        if (showInput || editing)
+        if (editing)
         {
             var input = new Rect(left, box.yMax - 39, width, 30);
-            DrawInput(input, settlement, interactive);
+            DrawInput(input);
         }
     }
 
-    private static void DrawInput(Rect rect, bool settlement, bool interactive)
+    private static void DrawInput(Rect rect)
     {
         var ev = Event.current;
-        if (!interactive) { GUI.Label(rect, draft, field); return; }
-        if (ev.type == EventType.MouseDown && (lobby || settlement) && editing && ev.mousePosition.x < rect.x - 10) Close(false);
-        if (!editing)
-        {
-            if (settlement && ev.type == EventType.KeyDown && (ev.keyCode == KeyCode.Return || ev.keyCode == KeyCode.KeypadEnter))
-            {
-                Start();
-                ev.Use();
-            }
-            else if (ev.type == EventType.MouseDown && rect.Contains(ev.mousePosition)) Start();
-            else { GUI.Box(rect, CradleNoelsText.cradlenoels_chat_input, field); return; }
-        }
         if (ev.type == EventType.KeyDown && (ev.keyCode == KeyCode.Return || ev.keyCode == KeyCode.KeypadEnter || ev.keyCode == KeyCode.Escape))
         {
-            if (!composing && imeCommitFrame != Time.frameCount && (ev.keyCode == KeyCode.Escape || Time.frameCount != openFrame))
+            if (ime?.OwnsEnter != true && (ev.keyCode == KeyCode.Escape || Time.frameCount != openFrame))
             {
                 Close(ev.keyCode != KeyCode.Escape);
                 GUI.FocusControl(null);

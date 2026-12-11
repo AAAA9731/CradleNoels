@@ -1,6 +1,5 @@
-using System;
+﻿using System;
 using CradleLoader.UI;
-using CradleNoels.Host;
 using CradleNoels.Title;
 
 namespace CradleNoels.Client;

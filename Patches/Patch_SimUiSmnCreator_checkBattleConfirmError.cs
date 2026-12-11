@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using CradleNoels.Battle;
 using HarmonyLib;
 using nel.mgm.smncr;
 

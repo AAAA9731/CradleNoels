@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using CradleLoader.AI;
 using CradleLoader.DevConsole;
 using CradleNoels.Localization;
 using m2d;
@@ -36,7 +37,6 @@ namespace CradleNoels.Shadow
         public int? PingMs { get; set; }
         public ShadowNoel Noel { get; internal set; }
         internal ShadowNoelNickname Nameplate;
-        internal ShadowNoelNickname Message;
         internal bool Placed;
         internal string TriedCane;
         internal string LastError;
@@ -61,12 +61,9 @@ namespace CradleNoels.Shadow
         private static readonly Dictionary<int, ShadowNoelInstance> instances = new();
         private static readonly List<ShadowNoelInstance> scratch = new();
         private static ShadowNoelNickname localNameplate;
-        private static ShadowNoelNickname localMessage;
         private static string localError;
         private static float mirrorOffset;
 
-        /// <summary>True while a puppet is being added to a map; the game's "new player" hooks must skip it.</summary>
-        internal static bool Spawning { get; set; }
         /// <summary>Whether puppets and nicknames are maintained at all (a multiplayer match, or the mirror test).</summary>
         public static bool Active { get; set; }
         public static bool ShowNicknames { get; set; } = true;
@@ -129,14 +126,6 @@ namespace CradleNoels.Shadow
             scratch.Clear();
             instances.Clear();
             DestroyLabel(ref localNameplate);
-            DestroyLabel(ref localMessage);
-        }
-
-        /// <summary>Shows a short chat message above a player's head; id is a remote player id, or null for the local player.</summary>
-        public static void ShowMessage(int? id, string textKey)
-        {
-            if (!id.HasValue) localMessage?.ShowMsg(textKey);
-            else if (instances.TryGetValue(id.Value, out var instance)) instance.Message?.ShowMsg(textKey);
         }
 
         internal static void Install()
@@ -150,7 +139,6 @@ namespace CradleNoels.Shadow
         {
             if (!instances.TryGetValue(id, out var instance)) return;
             DestroyLabel(ref instance.Nameplate);
-            DestroyLabel(ref instance.Message);
         }
 
         internal static void Tick()
@@ -189,10 +177,8 @@ namespace CradleNoels.Shadow
             {
                 instance.Noel = null;
                 instance.Nameplate = null;
-                instance.Message = null;
             }
             localNameplate = null;
-            localMessage = null;
         }
 
         private static void Step(ShadowNoelInstance instance, PRNoel local)
@@ -219,13 +205,11 @@ namespace CradleNoels.Shadow
         private static void Spawn(ShadowNoelInstance instance, Map2d map, NoelSnapshot snapshot)
         {
             // Created where the player really is: spawning at the local player and moving later shows a flash there.
-            var noel = map.createMover<ShadowNoel>("ShadowNoel", snapshot.X, snapshot.Y);
-            noel.ID = instance.ID;
-            noel.Profile = instance.Profile;
-            noel.newGame();
-            noel.gameObject.AddComponent<Rigidbody2D>();
-            noel.gameObject.name = "ShadowNoel";
-            map.assignMover(noel);
+            var noel = ScriptedNoel.Create<ShadowNoel>(map, $"ShadowNoel_{instance.ID}", new Vector2(snapshot.X, snapshot.Y), body =>
+            {
+                body.ID = instance.ID;
+                body.Profile = instance.Profile;
+            });
             instance.Noel = noel;
             instance.Placed = false;
             instance.TriedCane = null;
@@ -235,7 +219,6 @@ namespace CradleNoels.Shadow
         private static void Despawn(ShadowNoelInstance instance)
         {
             DestroyLabel(ref instance.Nameplate);
-            DestroyLabel(ref instance.Message);
             var noel = instance.Noel;
             instance.Noel = null;
             if (noel == null) return;
@@ -288,7 +271,7 @@ namespace CradleNoels.Shadow
             noel.Anm.frozen_lv = snapshot.FrozenLevel;
             noel.Anm.stone_lv = snapshot.StoneLevel;
             noel.Anm.frz_state = (FrozenSwitcher.FRZ_STATE)snapshot.FrozenState;
-            if (noel.Anm is ShadowNoelAnimator animator && (animator.pose_title != snapshot.Pose || noel.RenderedOutfit != snapshot.Outfit))
+            if (noel.Anm is PrNoelAnimator animator && (animator.pose_title != snapshot.Pose || noel.RenderedOutfit != snapshot.Outfit))
             {
                 animator.setPose(snapshot.Pose);
                 noel.RenderedOutfit = snapshot.Outfit;
@@ -305,14 +288,14 @@ namespace CradleNoels.Shadow
             SetCane(instance, snapshot);
             noel.CurState = (PR.STATE)snapshot.State;
             SetHittable(noel, !MatchFlow.IsSpectator(noel) && AreOpponents(LocalProfile.Faction, instance.Profile.Faction));
-            noel.ChantMagic = snapshot.ChantMagic;
+            noel.HeldInput = (snapshot.ChantMagic ? ScriptedNoelInput.Magic : ScriptedNoelInput.None)
+                | (snapshot.IsEvadeO ? ScriptedNoelInput.Evade : ScriptedNoelInput.None)
+                | (snapshot.IsAtkO ? ScriptedNoelInput.Attack : ScriptedNoelInput.None);
             noel.ChantCompleted = snapshot.ChantCompleted;
             noel.MagicAgR = snapshot.MagicAgR;
             noel.Skill.mp_hold = snapshot.MagicHold;
             noel.MagicT = snapshot.MagicT;
             noel.MagicHoldAim = snapshot.MagicHoldAim;
-            noel.IsEvadeO = snapshot.IsEvadeO;
-            noel.IsAtkO = snapshot.IsAtkO;
             var skill = noel.Skill;
             skill.ShE.evade_t = snapshot.EvadeT;
             noel.CurShieldState = (M2Shield.STATE)snapshot.ShieldState;
@@ -357,12 +340,7 @@ namespace CradleNoels.Shadow
             {
                 instance.Nameplate = CreateLabel(noel, "CNNickname_" + instance.ID, instance.DisplayName, -50f, color);
             }
-            if (!Alive(instance.Message))
-            {
-                instance.Message = CreateLabel(noel, "CNMessage_" + instance.ID, "", 0f, color);
-            }
             instance.Nameplate.SetBgColor(color);
-            instance.Message.SetBgColor(color);
             instance.Nameplate.SetText(instance.DisplayName);
             instance.Nameplate.SetPing(ShowPing ? instance.PingMs : null);
         }
@@ -375,12 +353,7 @@ namespace CradleNoels.Shadow
             {
                 localNameplate = CreateLabel(local, "CNNickname_local", name, -50f, color);
             }
-            if (!Alive(localMessage) || localMessage.GetFollowTarget() != local)
-            {
-                localMessage = CreateLabel(local, "CNMessage_local", "", 0f, color);
-            }
             localNameplate.SetBgColor(color);
-            localMessage.SetBgColor(color);
             localNameplate.SetText(name);
         }
 

@@ -1,11 +1,9 @@
 ﻿using BepInEx.Logging;
 using CradleLoader;
+using CradleLoader.Infra;
 using CradleLoader.Loader;
-using XX;
 using HarmonyLib;
 using System;
-using System.Collections.Generic;
-using CradleNoels.Title;
 
 namespace CradleNoels
 {
@@ -19,11 +17,7 @@ namespace CradleNoels
         internal static new ManualLogSource Logger;
         private Harmony _harmony;
 
-        /// <summary>Number of patch classes applied in Awake.</summary>
-        internal static int PatchedClassCount;
-
-        /// <summary>Patch classes that could not be applied on this game version, as "class: reason"; empty when all applied.</summary>
-        internal static readonly List<string> PatchFailures = [];
+        internal static HarmonyPatchResult PatchResult { get; private set; }
 
         private void Awake()
         {
@@ -44,29 +38,15 @@ namespace CradleNoels
             CLAPI.Game.Assets.WhenReady(TitleFlow.LoadPicture);
         }
 
-        /// <summary>
-        /// Same as Harmony.PatchAll, one class at a time: a class whose target changed in this game version is logged and
-        /// recorded in <see cref="PatchFailures"/> instead of stopping every patch after it.
-        /// </summary>
         private void ApplyPatches()
         {
-            foreach (Type type in AccessTools.GetTypesFromAssembly(typeof(Plugin).Assembly))
+            PatchResult = HarmonyPatches.Apply(_harmony, typeof(Plugin).Assembly);
+            foreach (var failure in PatchResult.Failures)
             {
-                try
-                {
-                    if (_harmony.CreateClassProcessor(type).Patch()?.Count > 0)
-                    {
-                        PatchedClassCount++;
-                    }
-                }
-                catch (Exception e)
-                {
-                    Exception cause = e.InnerException ?? e;
-                    PatchFailures.Add($"{type.Name}: {cause.Message}");
-                    Logger.LogError($"Patch {type.FullName} failed: {cause}");
-                }
+                Exception cause = failure.Exception.InnerException ?? failure.Exception;
+                Logger.LogError($"Patch {failure.PatchClass.FullName} failed: {cause}");
             }
-            Logger.LogInfo($"Applied {PatchedClassCount} patch classes, {PatchFailures.Count} failed.");
+            Logger.LogInfo($"Applied {PatchResult.AppliedClassCount} patch classes, {PatchResult.Failures.Count} failed.");
         }
 
         public const string LOGO_PLUGIN =

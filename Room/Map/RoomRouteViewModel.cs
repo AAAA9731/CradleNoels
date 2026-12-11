@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using CradleLoader.UI;
 using CradleNoels.Localization;
-using CradleNoels.Title;
 
 namespace CradleNoels.Room.Map;
 
@@ -70,7 +69,6 @@ internal sealed class RoomRouteViewModel : CuiViewModel, IBattlefieldPreview
     private int Count => settings.RoundCount;
     public bool CanEdit { get; }
     public bool EditCustom => CanEdit && IsCustom;
-    public bool ViewCustom => !CanEdit && IsCustom;
     public bool CustomEnemies => IsCustom && settings.UsesEnemies;
     public bool EditCustomEnemies => CanEdit && CustomEnemies;
     public bool ViewCustomEnemies => !CanEdit && CustomEnemies;

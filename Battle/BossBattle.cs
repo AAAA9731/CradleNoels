@@ -1,11 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using m2d;
 using nel;
 using nel.smnp;
 using UnityEngine;
-using XX;
 
 namespace CradleNoels.Battle;
 

@@ -1,9 +1,6 @@
-﻿using CradleNoels.Battle;
-using HarmonyLib;
-using m2d;
+﻿using HarmonyLib;
 using nel;
 using nel.mgm.smncr;
-using XX;
 
 namespace CradleNoels.Patches;
 

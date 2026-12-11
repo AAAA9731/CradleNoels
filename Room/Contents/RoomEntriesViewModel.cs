@@ -2,10 +2,8 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using CradleLoader;
 using CradleLoader.UI;
 using CradleNoels.Localization;
-using CradleNoels.Title;
 
 namespace CradleNoels.Room.Contents;
 

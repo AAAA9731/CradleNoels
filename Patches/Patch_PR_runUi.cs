@@ -8,11 +8,11 @@ internal static class Patch_PR_runUi
 {
     private static bool Prefix(PR __instance)
     {
-        bool suppress = __instance is ShadowNoel || MatchFlow.Settled ||
+        bool suppress = MatchFlow.Settled ||
             ((MatchFlow.LocalDown || ChatOverlay.BlocksInput) && __instance == ShadowNoels.LocalPlayer);
         if (!suppress) return true;
         // PR.runUi also rebuilds the player mesh. Keep that visual pass for inputless players.
-        if (__instance is not ShadowNoel) __instance.Anm?.checkFrameInRunning();
+        __instance.Anm?.checkFrameInRunning();
         return false;
     }
 }

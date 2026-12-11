@@ -31,8 +31,6 @@ internal sealed class BattleArena
     internal static Rect PlayableBounds(Rect battlefield) => Rect.MinMaxRect(battlefield.xMin, battlefield.yMin - HeadroomAbove,
         battlefield.xMax, battlefield.yMax + RoomBelow);
 
-    internal bool Expanded => expanding && progress >= 1f;
-
     private Map2d map;
     private M2DrawBinder binder;
 

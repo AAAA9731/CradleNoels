@@ -53,12 +53,6 @@ internal static class Patch_MatchGrabEligibility
 [HarmonyPatch(typeof(M2LpSummon), nameof(M2LpSummon.openSummoner))]
 internal static class Patch_MatchSummonPoint
 {
-    private static bool Prefix(M2LpSummon __instance)
-    {
-        if (!MatchFlow.InMatchWorld) return true;
-        var room = MatchFlow.BattleChat?.Room;
-        return MatchFlow.Fighting && room?.Settings.UsesEnemies == true && MatchFlow.CurrentRound?.Enemies?.Count != 0 &&
-            __instance.Reader.key == MatchFlow.Field?.SummonerKey &&
-            (EnemySync.BossRound || room.Settings.SpawnMode != EnemySpawnMode.StarterOnly || room.IsHost);
-    }
+    // In a match only the match opens a battle point (EnemySync.OpenEncounter); walking in or hitting a weed does not.
+    private static bool Prefix() => !MatchFlow.InMatchWorld || EnemySync.Opening;
 }
